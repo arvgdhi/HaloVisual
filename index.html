@@ -36,11 +36,12 @@
       </nav>
 
       <div class="header-actions">
-        <a class="btn-glass hide-sm" href="https://github.com/arvgdhi/HaloVisual" target="_blank" rel="noopener">GitHub</a>
+        <a class="header-link hide-sm" href="https://github.com/arvgdhi/HaloVisual" target="_blank" rel="noopener">GitHub</a>
         <a id="nav-download-btn"
-           class="btn-solid btn-sm js-installer-link"
-           href="dist/Halo-Setup-6.2.0.exe"
-           download="Halo-Setup-6.2.0.exe">Download</a>
+           class="btn-solid btn-sm"
+           href="https://apps.microsoft.com/detail/9p3nhhz63gv0"
+           target="_blank"
+           rel="noopener">Get on Microsoft Store</a>
       </div>
     </div>
   </header>
@@ -56,13 +57,17 @@
 
           <div class="hero-actions" id="download">
             <a id="primary-download-btn"
-               class="btn-solid btn-lg js-installer-link"
-               href="dist/Halo-Setup-6.2.0.exe"
-               download="Halo-Setup-6.2.0.exe">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16" />
+               class="btn-solid btn-lg"
+               href="https://apps.microsoft.com/detail/9p3nhhz63gv0"
+               target="_blank"
+               rel="noopener">
+              <svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="8.5" height="8.5" rx="1" />
+                <rect x="12.5" y="3" width="8.5" height="8.5" rx="1" />
+                <rect x="3" y="12.5" width="8.5" height="8.5" rx="1" />
+                <rect x="12.5" y="12.5" width="8.5" height="8.5" rx="1" />
               </svg>
-              <span>Download Halo for Windows</span>
+              <span>Get on Microsoft Store</span>
             </a>
 
             <a class="btn-glass btn-lg"
@@ -72,7 +77,7 @@
           </div>
 
           <p class="release-meta" id="dl-btn-sub">
-            v6.2.0 · Halo-Setup-6.2.0.exe · Windows 10 &amp; 11 (64-bit) · MIT Open Source
+            HaloVisual on Microsoft Store · Free · Windows 10 &amp; 11 (64-bit) · Automatic updates · MIT Open Source
           </p>
         </div>
 
@@ -309,10 +314,10 @@
               <div class="card-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 19h14" /></svg>
               </div>
-              <h3>Verified updates</h3>
+              <h3>Automatic &amp; verified updates</h3>
               <div class="card-body">
                 <p>
-                  Checks tagged GitHub Releases in the background, verifies each download against its published SHA-256 checksum, and notifies you so you can install and restart when ready.
+                  Microsoft Store installs update automatically with Microsoft signing and zero SmartScreen warnings. Direct GitHub builds verify every release against SHA-256 checksums.
                 </p>
               </div>
             </article>
@@ -343,31 +348,35 @@
               <img src="build/logo.png" width="48" height="48" alt="Halo icon" loading="lazy">
               <div>
                 <h2>Ready for Windows 10 &amp; 11</h2>
-                <p id="footer-installer-meta">Per-user NSIS installer · Includes tray controls &amp; auto-updater</p>
+                <p id="footer-installer-meta">Available as HaloVisual on Microsoft Store · Signed install &amp; automatic updates</p>
               </div>
             </div>
 
             <div class="install-actions">
               <a id="footer-download-btn"
-                 class="btn-solid btn-lg js-installer-link"
-                 href="dist/Halo-Setup-6.2.0.exe"
-                 download="Halo-Setup-6.2.0.exe">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16" />
-                </svg>
-                <span>Download v6.2.0 (.exe)</span>
-              </a>
-              <a class="btn-glass btn-lg js-releases-link"
-                 href="https://github.com/arvgdhi/HaloVisual/releases"
+                 class="btn-solid btn-lg"
+                 href="https://apps.microsoft.com/detail/9p3nhhz63gv0"
                  target="_blank"
-                 rel="noopener">GitHub Releases</a>
+                 rel="noopener">
+                <svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="8.5" height="8.5" rx="1" />
+                  <rect x="12.5" y="3" width="8.5" height="8.5" rx="1" />
+                  <rect x="3" y="12.5" width="8.5" height="8.5" rx="1" />
+                  <rect x="12.5" y="12.5" width="8.5" height="8.5" rx="1" />
+                </svg>
+                <span>Get on Microsoft Store</span>
+              </a>
+              <a class="btn-glass btn-lg"
+                 href="https://github.com/arvgdhi/HaloVisual/releases/latest"
+                 target="_blank"
+                 rel="noopener">GitHub Releases (.exe)</a>
             </div>
 
             <details class="source-details">
-              <summary>Windows SmartScreen note &amp; run from source (<code>npm start</code>)</summary>
+              <summary>Direct .exe installer note &amp; run from source (<code>npm start</code>)</summary>
               <div class="details-body">
                 <p>
-                  Because Halo is an independent open-source build without an Authenticode certificate, Windows may show <strong>Windows protected your PC</strong> on first launch. You can verify the installer against <code>SHA256SUMS.txt</code> on GitHub Releases, then click <strong>More info</strong> -&gt; <strong>Run anyway</strong>, or run directly from source:
+                  Installing <strong>HaloVisual</strong> from the Microsoft Store is signed by Microsoft with no SmartScreen prompt. If you prefer the optional direct <code>.exe</code> from GitHub Releases, Windows may show <strong>Windows protected your PC</strong> because it is unsigned — verify the hash against <code>SHA256SUMS.txt</code>, then click <strong>More info</strong> -&gt; <strong>Run anyway</strong>, or run directly from source:
                 </p>
                 <div class="cmd-row">
                   <code>git clone https://github.com/arvgdhi/HaloVisual.git &amp;&amp; cd HaloVisual &amp;&amp; npm install &amp;&amp; npm start</code>
@@ -445,30 +454,6 @@
              fetchpriority="low"
              decoding="async"
              alt="Halo preset full-resolution screenshot">
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Fallback release dialog when remote release isn't publicly reachable yet -->
-  <dialog id="release-dialog" class="glass-dialog release-dialog" closedby="any" aria-labelledby="release-dialog-title">
-    <div class="dialog-surface">
-      <div class="dialog-bar">
-        <div class="dialog-heading">
-          <h3 id="release-dialog-title">Get Halo-Setup-6.2.0.exe</h3>
-          <p>Installer asset unavailable from remote release</p>
-        </div>
-        <button type="button" id="release-close-btn" class="dialog-close" aria-label="Close dialog">✕</button>
-      </div>
-      <p class="dialog-copy">
-        The remote GitHub Release asset isn't publicly reachable yet. Open GitHub Releases or run Halo directly from source:
-      </p>
-      <div class="cmd-row">
-        <code>npm install &amp;&amp; npm run dist</code>
-        <button type="button" class="copy-btn" data-copy="npm install && npm run dist">Copy</button>
-      </div>
-      <div class="dialog-footer-actions">
-        <a class="btn-glass btn-sm js-releases-link" href="https://github.com/arvgdhi/HaloVisual/releases" target="_blank" rel="noopener">Open GitHub Releases</a>
-        <button type="button" id="release-done-btn" class="btn-solid btn-sm">Close</button>
       </div>
     </div>
   </dialog>
