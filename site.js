@@ -206,8 +206,7 @@
       !isFocused &&
       isInView &&
       isPageVisible &&
-      !lightboxDialog?.open &&
-      !releaseDialog?.open
+      !lightboxDialog?.open
     );
   }
 
