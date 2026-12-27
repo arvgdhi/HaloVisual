@@ -23,21 +23,23 @@ const FONTS_FALLBACK = [
   'Bahnschrift', 'Impact', 'Comic Sans MS', 'Lucida Handwriting', 'Brush Script MT', 'Ink Free', 'Segoe Script',
 ];
 const SHAPES = [
-  ['classic', 'Classic border'], ['rounded', 'Rounded neon'], ['liquid', 'Liquid'],
-  ['bars', 'Spectrum bars'], ['aurora', 'Aurora'], ['corners', 'Corner glow'],
+  ['corners', 'Corner glow'], ['classic', 'Halo rim'], ['ripple', 'Music ripple'],
+  ['liquid', 'Plasma silk'], ['aurora', 'Northern curtains'], ['bars', 'Prism equalizer'],
+  ['pulse', 'Beat shockwave'], ['nebula', 'Stardust drift'], ['rounded', 'Floating frame'],
 ];
 // rec = the box size (width, height) each style looks best in
 const STYLE_DEFS = [
+  { id: 'simple', group: 'Lyric lines', name: 'Simple', desc: 'Clean Spotify-style line shifts — no blur, word fills, or reveals.', rec: [760, 280] },
   { id: 'classic', group: 'Lyric lines', name: 'Classic', desc: 'Each word fills with colour as it is sung.', rec: [760, 170] },
   { id: 'pop', group: 'Lyric lines', name: 'Pop', desc: 'Words bounce in one by one.', rec: [760, 170] },
   { id: 'rise', group: 'Lyric lines', name: 'Rise', desc: 'Words float up and straighten.', rec: [760, 170] },
   { id: 'typewriter', group: 'Lyric lines', name: 'Typewriter', desc: 'The line is typed out letter by letter.', rec: [760, 170] },
-  { id: 'wave', group: 'Lyric lines', name: 'Wave', desc: 'Letters ripple like a wave.', rec: [760, 170] },
+  { id: 'wave', group: 'Lyric lines', name: 'Wave', desc: 'Letters ripple with speed and height driven by the music.', rec: [760, 170] },
   { id: 'beat', group: 'Lyric lines', name: 'Beat pulse', desc: 'The whole line pulses with the music.', rec: [760, 170] },
   { id: 'blur', group: 'Lyric lines', name: 'Blur focus', desc: 'Upcoming words start blurred and sharpen.', rec: [760, 170] },
   { id: 'spotlight', group: 'Lyric lines', name: 'Spotlight', desc: 'One big word at a time, the line small underneath.', rec: [760, 240] },
 
-  { id: 'ship', group: 'Kinetic type', name: 'Ship', desc: 'Words land one by one on a wall that drifts in 3D.', rec: [760, 300] },
+  { id: 'ship', group: 'Kinetic type', name: 'Words on a Wall', desc: 'Words land cleanly onto a drifting 3D poster wall.', rec: [780, 340] },
   { id: 'fisheye', group: 'Kinetic type', name: 'Fisheye', desc: 'Lyrics warped through a bulging spherical fisheye lens.', rec: [680, 380] },
   { id: 'visual', group: 'Kinetic type', name: 'Visual', desc: 'A centred stack, with an icon for every word that has one.', rec: [640, 300] },
   { id: 'fisheyeVisual', group: 'Kinetic type', name: 'Fisheye Visual', desc: 'Fisheye lens, with icons beside the words that have one.', rec: [680, 380] },
@@ -47,6 +49,8 @@ const STYLE_DEFS = [
   { id: 'branches', group: 'Motion scenes', name: 'Branches', desc: 'A line draws itself, and each word lights a node on it.', rec: [820, 240] },
   { id: 'web', group: 'Motion scenes', name: 'Web', desc: 'Each line spun into a spider\u2019s web, a strand for every word.', rec: [580, 440] },
   { id: 'constellation', group: 'Motion scenes', name: 'Constellation', desc: 'Each line traced as a constellation, star by star.', rec: [820, 290] },
+  { id: 'halfDisc', group: 'Motion scenes', name: 'Disc Orbit', desc: 'Half a spinning disc on the screen edge with lyrics curving outside its rim.', rec: [540, 620] },
+  { id: 'ribbons', group: 'Motion scenes', name: 'Ribbons', desc: 'Lyrics glide across the screen along flowing, music-reactive silk ribbons.', rec: [920, 320] },
 
   { id: 'chat', group: 'Native design', name: 'Messages', desc: 'The song as a message thread, a bubble for every line.', rec: [520, 330] },
   { id: 'money', group: 'Native design', name: 'Payments', desc: 'The song as a run of payments, one for every line.', rec: [520, 310] },
@@ -55,13 +59,115 @@ const STYLE_DEFS = [
 ];
 const styleDef = (id) => STYLE_DEFS.find((s) => s.id === id);
 const DISC_STYLES = [
-  { id: 'vinyl', name: 'Classic Vinyl', desc: 'Dark grooved LP with the album cover as its centre label and a tonearm.' },
-  { id: 'picture', name: 'Picture Disc', desc: 'Full-bleed album art pressed across the entire spinning vinyl surface.' },
-  { id: 'neon', name: 'Neon Acrylic', desc: 'Translucent glowing vinyl tinted with your active accent colours.' },
-  { id: 'cd', name: 'Holographic CD', desc: 'Compact disc with iridescent prism reflections and a clear inner hub.' },
-  { id: 'turntable', name: 'Turntable Deck', desc: 'Minimalist dark plinth deck with a glowing strobe dot and tonearm.' },
-  { id: 'sleeve', name: 'Album Sleeve', desc: 'Rounded album cover sleeve with the spinning vinyl record sliding out.' },
+  { id: 'vinyl', group: 'Records', name: 'Classic Vinyl', desc: 'Dark grooved LP with the album cover as its centre label and a tonearm.' },
+  { id: 'picture', group: 'Records', name: 'Picture Disc', desc: 'Full-bleed album art pressed across the entire spinning vinyl surface.' },
+  { id: 'neon', group: 'Records', name: 'Neon Acrylic', desc: 'Translucent glowing vinyl tinted with your active accent colours.' },
+  { id: 'cd', group: 'Records', name: 'Holographic CD', desc: 'Compact disc with iridescent prism reflections and a clear inner hub.' },
+  { id: 'turntable', group: 'Records', name: 'Turntable Deck', desc: 'Minimalist dark plinth deck with a glowing strobe dot and tonearm.' },
+  { id: 'sleeve', group: 'Records', name: 'Album Sleeve', desc: 'Rounded album cover sleeve with the spinning vinyl record sliding out.' },
+
+  { id: 'laser', group: 'Visualizers & Pets', name: 'Laser Show', desc: 'Multi-beam concert lasers that sweep, split, and strobe with the beat.' },
+  { id: 'pet', group: 'Visualizers & Pets', name: 'Blob Pet', desc: 'A squishy companion whose mood, eyes, and accessories adapt to the music genre.' },
+  { id: 'orb', group: 'Visualizers & Pets', name: 'Plasma Core', desc: '3D harmonic energy orb morphing with bass, mids, and vocals.' },
+  { id: 'waveform', group: 'Visualizers & Pets', name: 'Radial Spectrum', desc: 'Circular studio frequency analyzer with live oscilloscope wave.' },
+  { id: 'cassette', group: 'Visualizers & Pets', name: 'Retro Cassette', desc: 'Translucent neon tape deck with progress-synced spools and VU meters.' },
 ];
+const CANVAS_COMPANIONS = new Set(['laser', 'pet', 'orb', 'waveform', 'cassette']);
+const LYRIC_THEMES = [
+  ['white', 'Pure White', ['#ffffff']],
+  ['album', 'Match Album', ['album1']],
+  ['album-duo', 'Album Duo', ['album1', 'album2']],
+  ['cyber-duo', 'Cyber Duo', ['#00f5d4', '#ff2a85']],
+  ['ember-duo', 'Ember & Gold', ['#ff4d4d', '#ffd166']],
+  ['sunset-trio', 'Sunset Trio', ['#ff5e7e', '#ff9f1c', '#ffe66d']],
+  ['aurora-trio', 'Aurora Trio', ['#4ade80', '#38bdf8', '#c084fc']],
+  ['ocean-trio', 'Deep Ocean', ['#00bbf9', '#00f5d4', '#9b5de5']],
+  ['candy-quad', 'Candy Pop', ['#ff7eb3', '#7afcff', '#feff9c', '#c490ff']],
+  ['synth-quad', 'Synthwave', ['#ff2a6d', '#05d9e8', '#f9c80e', '#d1f7ff']],
+  ['prism-quad', 'Prism', ['#ff595e', '#ffca3a', '#8ac926', '#38bdf8']],
+  ['custom', 'Custom', []],
+];
+const WEATHER_TYPES = [
+  ['off', 'Off', 'Clear desktop with no weather overlay.'],
+  ['rain', 'Midnight Rain', 'Parallax slanted rain streaks with subtle bottom edge splashes.'],
+  ['storm', 'Thunderstorm', 'Driving rain with branching lightning bolts and beat-reactive flashes.'],
+  ['snow', 'Snowfall', 'Soft depth-of-field snowflakes drifting on musical gusts.'],
+  ['sakura', 'Sakura Petals', 'Fluttering blossoms tumbling diagonally on the wind.'],
+  ['embers', 'Embers & Fireflies', 'Warm glowing sparks and fireflies rising with the beat.'],
+  ['starfall', 'Shooting Stars', 'Twinkling night dust with luminous meteors on musical peaks.'],
+];
+const VIBE_PRESETS = [
+  {
+    id: 'midnight-rain',
+    name: 'Midnight Rain',
+    desc: 'Simple lyrics, rain, cool bottom glow & vinyl',
+    colors: ['#38bdf8', '#818cf8'],
+    patch: {
+      lyricStyle: 'simple', pastLines: 1, futureLines: 2, lineBlur: false,
+      lyricTheme: 'ocean-trio', lyricHueShift: 0, lyricHueCycle: false,
+      glow: true, shape: 'corners', cornerZones: ['bl', 'b', 'br'],
+      useAlbum: false, rainbow: false, primary: '#38bdf8', secondary: '#818cf8',
+      weather: 'rain', weatherIntensity: 1.1, weatherWind: 0.3, weatherTint: true,
+      showDisc: true, discStyle: 'vinyl',
+    },
+  },
+  {
+    id: 'cyber-club',
+    name: 'Cyber Club',
+    desc: 'Laser show, music ripple, neon ribbons',
+    colors: ['#00f5d4', '#ff2a85'],
+    patch: {
+      lyricStyle: 'ribbons', lyricTheme: 'synth-quad', lyricHueShift: 0, lyricHueCycle: true, lyricHueSpeed: 1.2,
+      glow: true, shape: 'ripple', glowEdges: ['top', 'right', 'bottom', 'left'],
+      useAlbum: false, rainbow: false, primary: '#00f5d4', secondary: '#ff2a85',
+      weather: 'embers', weatherIntensity: 1.2, weatherTint: true,
+      showDisc: true, discStyle: 'laser', effectScale: 1.5,
+    },
+  },
+  {
+    id: 'cozy-orbit',
+    name: 'Cozy Orbit',
+    desc: 'Half-disc edge orbit, warm sakura & blob pet',
+    colors: ['#ff9ecd', '#ffd166'],
+    patch: {
+      lyricStyle: 'halfDisc', halfDiscSide: 'left', halfDiscG: null,
+      lyricTheme: 'sunset-trio', lyricHueShift: 0, lyricHueCycle: false,
+      glow: true, shape: 'aurora', glowEdges: ['top', 'bottom', 'left'],
+      useAlbum: true, rainbow: false,
+      weather: 'sakura', weatherIntensity: 1.0, weatherWind: 0.35, weatherTint: false,
+      showDisc: true, discStyle: 'pet', petMood: 'auto',
+    },
+  },
+  {
+    id: 'thunder-drop',
+    name: 'Thunder Drop',
+    desc: 'Beat shockwave, storm lightning & plasma core',
+    colors: ['#60a5fa', '#c084fc'],
+    patch: {
+      lyricStyle: 'ship', lyricTheme: 'cyber-duo', lyricHueShift: 0, lyricHueCycle: false,
+      glow: true, shape: 'pulse', glowEdges: ['top', 'right', 'bottom', 'left'],
+      useAlbum: false, rainbow: false, primary: '#60a5fa', secondary: '#c084fc',
+      weather: 'storm', weatherIntensity: 1.5, weatherWind: 0.45, weatherAudio: true, weatherTint: true,
+      showDisc: true, discStyle: 'orb', effectScale: 1.6,
+    },
+  },
+  {
+    id: 'starlight',
+    name: 'Starlight',
+    desc: 'Constellation lines, stardust drift & meteors',
+    colors: ['#a78bfa', '#38bdf8'],
+    patch: {
+      lyricStyle: 'constellation', lyricTheme: 'aurora-trio', lyricHueShift: 0, lyricHueCycle: false,
+      glow: true, shape: 'nebula', glowEdges: ['top', 'right', 'bottom', 'left'],
+      useAlbum: false, rainbow: false, primary: '#a78bfa', secondary: '#38bdf8',
+      weather: 'starfall', weatherIntensity: 1.2, weatherTint: true,
+      showDisc: true, discStyle: 'waveform',
+    },
+  },
+];
+const ALL_CORNER_ZONES = ['tl', 't', 'tr', 'r', 'br', 'b', 'bl', 'l'];
+const ALL_EDGES = ['top', 'right', 'bottom', 'left'];
+const PET_MOODS = ['auto', 'pop', 'electronic', 'rock', 'hiphop', 'chill'];
 const LYRIC_COLORS = [
   ['White', 'white'], ['Match album art', 'album'], ['Pink', '#ff6bb5'], ['Cyan', '#4fe3ff'],
   ['Yellow', '#ffe14f'], ['Green', '#62f08c'], ['Orange', '#ff9a3c'], ['Violet', '#a98bff'],
@@ -83,11 +189,14 @@ const DEFAULTS = {
   idleGlow: true,
   thickness: 6,
   glowSize: 1,
+  effectScale: 1,
   useAlbum: true,
   rainbow: false,
   primary: '#7c5cff',
   secondary: '#ff4fa3',
-  shape: 'classic',
+  shape: 'corners',
+  cornerZones: ['tl', 'tr', 'br', 'bl'],
+  glowEdges: ['top', 'right', 'bottom', 'left'],
   offsetMs: 0,
   font: 'Segoe UI',
   bold: true,
@@ -95,6 +204,14 @@ const DEFAULTS = {
   lyricStyle: 'classic',
   lyricAlign: 'center',    // left | center | right
   lyricColor: 'white',
+  lyricTheme: 'white',
+  lyricCustomCount: 3,
+  lyricCustomColors: ['#ff6bb5', '#4fe3ff', '#ffe14f', '#a98bff'],
+  lyricHueShift: 0,
+  lyricHueCycle: false,
+  lyricHueSpeed: 1,
+  halfDiscSide: 'left',
+  halfDiscG: null,
   nativeTheme: 'dark',     // dark | light, for Messages, Payments and Map
   lyricRot: 0,
   lyricW: 760,             // lyric box size (DIP)
@@ -109,8 +226,16 @@ const DEFAULTS = {
   glowDisplays: null,      // null = every screen, otherwise an array of display ids
   showDisc: true,
   discStyle: 'vinyl',
+  petMood: 'auto',
   discSize: 200,
   discRot: 0,
+  weather: 'off',
+  weatherIntensity: 1,
+  weatherWind: 0.25,
+  weatherAudio: true,
+  weatherTint: true,
+  trackToast: true,
+  savedPresets: [],
   lyricG: null,            // global desktop position (DIP) of the lyric box centre, null = default
   discG: null,             // same for the record
   startWithWindows: false,
@@ -146,6 +271,30 @@ function loadSettings() {
     settings = { ...DEFAULTS, ...saved };
     if (typeof saved.futureLines !== 'number' && saved.showNext === false) settings.futureLines = 0; // from older versions
     if (typeof saved.bold !== 'boolean' && typeof saved.fontWeight === 'number') settings.bold = saved.fontWeight >= 600;
+    if (!saved.lyricTheme && saved.lyricColor) {
+      if (saved.lyricColor === 'white') settings.lyricTheme = 'white';
+      else if (saved.lyricColor === 'album') settings.lyricTheme = 'album';
+      else if (HEX.test(saved.lyricColor)) {
+        settings.lyricTheme = 'custom';
+        settings.lyricCustomCount = 1;
+        const cols = Array.isArray(settings.lyricCustomColors) ? settings.lyricCustomColors.slice(0, 4) : DEFAULTS.lyricCustomColors.slice();
+        cols[0] = saved.lyricColor;
+        settings.lyricCustomColors = cols;
+      }
+    }
+    if (!LYRIC_THEMES.some(([id]) => id === settings.lyricTheme)) settings.lyricTheme = 'white';
+    if (!Array.isArray(settings.lyricCustomColors) || settings.lyricCustomColors.length < 4) {
+      settings.lyricCustomColors = DEFAULTS.lyricCustomColors.map((c, i) => (Array.isArray(saved.lyricCustomColors) && HEX.test(saved.lyricCustomColors[i] || '') ? saved.lyricCustomColors[i] : c));
+    }
+    if (!Array.isArray(settings.cornerZones)) settings.cornerZones = DEFAULTS.cornerZones.slice();
+    else settings.cornerZones = settings.cornerZones.filter((z) => ALL_CORNER_ZONES.includes(z));
+    if (!Array.isArray(settings.glowEdges)) settings.glowEdges = ALL_EDGES.slice();
+    else settings.glowEdges = settings.glowEdges.filter((e) => ALL_EDGES.includes(e));
+    if (!WEATHER_TYPES.some(([id]) => id === settings.weather)) settings.weather = 'off';
+    if (!PET_MOODS.includes(settings.petMood)) settings.petMood = 'auto';
+    if (settings.halfDiscSide !== 'right') settings.halfDiscSide = 'left';
+    if (!Array.isArray(settings.savedPresets)) settings.savedPresets = [];
+    if (!SHAPES.some(([id]) => id === settings.shape)) settings.shape = 'corners';
     if (!styleDef(settings.lyricStyle)) settings.lyricStyle = 'classic';
     if (!DISC_STYLES.some((s) => s.id === settings.discStyle)) settings.discStyle = 'vinyl';
     if (!['off', 'eco', 'pause'].includes(settings.batteryMode)) settings.batteryMode = 'eco';
@@ -182,6 +331,19 @@ function effPos(saved, fx, fy) {
   if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && insideSomeDisplay(saved)) return saved;
   const b = screen.getPrimaryDisplay().bounds;
   return { x: Math.round(b.x + b.width * fx), y: Math.round(b.y + b.height * fy) };
+}
+function effLyricPos() {
+  if (settings.lyricStyle === 'halfDisc') {
+    if (settings.halfDiscG && Number.isFinite(settings.halfDiscG.x) && Number.isFinite(settings.halfDiscG.y) && insideSomeDisplay(settings.halfDiscG)) {
+      return settings.halfDiscG;
+    }
+    const b = screen.getPrimaryDisplay().bounds;
+    const x = settings.halfDiscSide === 'right'
+      ? Math.round(b.x + b.width - settings.lyricW / 2)
+      : Math.round(b.x + settings.lyricW / 2);
+    return { x, y: Math.round(b.y + b.height * 0.5) };
+  }
+  return effPos(settings.lyricG, 0.5, 0.84);
 }
 function glowOn(id) {
   return !Array.isArray(settings.glowDisplays) || settings.glowDisplays.includes(id);
@@ -225,7 +387,7 @@ function rectsIntersect(a, b) {
 function displayHasContent(win) {
   if (editMode) return true;
   if (!win || win.isDestroyed()) return false;
-  if (settings.glow && glowOn(win.displayId)) return true;
+  if ((settings.glow || settings.weather !== 'off') && glowOn(win.displayId)) return true;
   const disp = screen.getAllDisplays().find((d) => d.id === win.displayId);
   if (!disp) return true;
   const db = {
@@ -235,13 +397,13 @@ function displayHasContent(win) {
     y2: disp.bounds.y + disp.bounds.height,
   };
   if (settings.lyrics) {
-    const lp = effPos(settings.lyricG, 0.5, 0.84);
+    const lp = effLyricPos();
     const r = Math.hypot(settings.lyricW, settings.lyricH) / 2 + 80;
     if (rectsIntersect({ x1: lp.x - r, y1: lp.y - r, x2: lp.x + r, y2: lp.y + r }, db)) return true;
   }
   if (settings.showDisc) {
     const dp = effPos(settings.discG, 0.11, 0.76);
-    const r = settings.discSize * 0.7 + 80;
+    const r = settings.discSize * 0.85 + 80;
     if (rectsIntersect({ x1: dp.x - r, y1: dp.y - r, x2: dp.x + r, y2: dp.y + r }, db)) return true;
   }
   return false;
@@ -264,11 +426,24 @@ function needsAudio(win) {
     !win.isDestroyed() &&
     !win.paused &&
     settings.audioReactive &&
-    ((settings.glow && glowOn(win.displayId)) || (settings.lyrics && settings.lyricStyle === 'beat'))
+    (
+      (settings.glow && glowOn(win.displayId)) ||
+      (settings.weather !== 'off' && settings.weatherAudio && glowOn(win.displayId)) ||
+      (settings.showDisc && CANVAS_COMPANIONS.has(settings.discStyle)) ||
+      (settings.lyrics && ['beat', 'wave', 'ribbons', 'halfDisc', 'fisheye', 'fisheyeVisual'].includes(settings.lyricStyle))
+    )
   );
 }
 function needsArt() {
-  return !!(settings.showDisc || settings.useAlbum || settings.lyricColor === 'album');
+  return !!(
+    settings.showDisc ||
+    settings.useAlbum ||
+    settings.lyricColor === 'album' ||
+    settings.lyricTheme === 'album' ||
+    settings.lyricTheme === 'album-duo' ||
+    settings.lyricStyle === 'halfDisc' ||
+    settings.trackToast
+  );
 }
 function runtimeObj() {
   const live = liveOverlays();
@@ -329,7 +504,7 @@ function sendSettings(win, owner = audioOwnerWin()) {
     preview: false,
     origin: { x: disp.bounds.x, y: disp.bounds.y }, // this window's top-left in global desktop coordinates
     virt: virtualBounds(),
-    lyricPos: effPos(settings.lyricG, 0.5, 0.84),
+    lyricPos: effLyricPos(),
     discPos: effPos(settings.discG, 0.11, 0.76),
   });
 }
@@ -550,7 +725,16 @@ function clampGlobal(p) {
 }
 ipcMain.on('layout', (_e, d) => {
   const patch = {};
-  const l = clampGlobal(d && d.lyricPos); if (l) patch.lyricG = l;
+  const l = clampGlobal(d && d.lyricPos);
+  if (l) {
+    if (settings.lyricStyle === 'halfDisc') {
+      patch.halfDiscG = l;
+      const disp = screen.getDisplayNearestPoint(l) || screen.getPrimaryDisplay();
+      patch.halfDiscSide = l.x >= disp.bounds.x + disp.bounds.width * 0.5 ? 'right' : 'left';
+    } else {
+      patch.lyricG = l;
+    }
+  }
   const c = clampGlobal(d && d.discPos); if (c) patch.discG = c;
   commit(patch);
 });
@@ -568,12 +752,16 @@ ipcMain.on('live-box', (e, d) => {
 
 // ---------- one place that validates and applies every setting change ----------
 const NUM = {
-  fontSize: [12, 240, 0], discSize: [60, 1000, 0], thickness: [1, 60, 0], glowSize: [0.1, 5, 2],
-  lyricRot: [-180, 180, 0], discRot: [-180, 180, 0], lyricW: [120, 3000, 0], lyricH: [40, 1500, 0],
-  pastLines: [0, 8, 0], futureLines: [0, 8, 0], offsetMs: [-8000, 8000, 0], fadeSec: [0, 300, 0],
+  fontSize: [8, 400, 0], discSize: [32, 2200, 0], thickness: [1, 200, 0], glowSize: [0.05, 15, 2],
+  effectScale: [0.1, 8, 2], lyricRot: [-180, 180, 0], discRot: [-180, 180, 0],
+  lyricW: [80, 5000, 0], lyricH: [30, 3000, 0], pastLines: [0, 16, 0], futureLines: [0, 16, 0],
+  offsetMs: [-8000, 8000, 0], fadeSec: [0, 300, 0], lyricHueShift: [-180, 180, 0],
+  lyricHueSpeed: [0.1, 5, 2], lyricCustomCount: [1, 4, 0],
+  weatherIntensity: [0.1, 4, 2], weatherWind: [-1.5, 1.5, 2],
 };
 const BOOL = [
   'glow', 'lyrics', 'showDisc', 'idleGlow', 'rainbow', 'useAlbum', 'lineBlur', 'bold',
+  'lyricHueCycle', 'weatherAudio', 'weatherTint', 'trackToast',
   'startWithWindows', 'musicOnly', 'autoUpdate', 'onlineLookups',
   'pauseFullscreen', 'pauseMaximized', 'reducedEffects', 'audioReactive', 'startMinimized',
 ];
@@ -592,6 +780,34 @@ function sanitize(d) {
   if (DISC_STYLES.some((s) => s.id === d.discStyle)) patch.discStyle = d.discStyle;
   if (SHAPES.some(([id]) => id === d.shape)) patch.shape = d.shape;
   if (['left', 'center', 'right'].includes(d.lyricAlign)) patch.lyricAlign = d.lyricAlign;
+  if (d.halfDiscSide === 'left' || d.halfDiscSide === 'right') patch.halfDiscSide = d.halfDiscSide;
+  if (d.halfDiscG === null) patch.halfDiscG = null;
+  else if (d.halfDiscG && Number.isFinite(d.halfDiscG.x) && Number.isFinite(d.halfDiscG.y)) patch.halfDiscG = clampGlobal(d.halfDiscG);
+  if (PET_MOODS.includes(d.petMood)) patch.petMood = d.petMood;
+  if (WEATHER_TYPES.some(([id]) => id === d.weather)) patch.weather = d.weather;
+  if (LYRIC_THEMES.some(([id]) => id === d.lyricTheme)) patch.lyricTheme = d.lyricTheme;
+  if (Array.isArray(d.lyricCustomColors)) {
+    const base = Array.isArray(settings.lyricCustomColors) ? settings.lyricCustomColors.slice(0, 4) : DEFAULTS.lyricCustomColors.slice();
+    for (let i = 0; i < 4; i++) if (HEX.test(d.lyricCustomColors[i] || '')) base[i] = d.lyricCustomColors[i];
+    patch.lyricCustomColors = base;
+  }
+  if (Array.isArray(d.cornerZones)) {
+    patch.cornerZones = [...new Set(d.cornerZones.filter((z) => ALL_CORNER_ZONES.includes(z)))];
+  }
+  if (Array.isArray(d.glowEdges)) {
+    patch.glowEdges = [...new Set(d.glowEdges.filter((e) => ALL_EDGES.includes(e)))];
+  }
+  if (Array.isArray(d.savedPresets)) {
+    patch.savedPresets = d.savedPresets
+      .filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && p.patch && typeof p.patch === 'object')
+      .slice(0, 24)
+      .map((p) => ({
+        id: p.id.slice(0, 48),
+        name: p.name.trim().slice(0, 40) || 'Custom Vibe',
+        colors: Array.isArray(p.colors) ? p.colors.filter((c) => HEX.test(c || '')).slice(0, 4) : [],
+        patch: p.patch,
+      }));
+  }
   if (d.nativeTheme === 'dark' || d.nativeTheme === 'light') patch.nativeTheme = d.nativeTheme;
   if (d.layer === 'desktop' || d.layer === 'top') patch.layer = d.layer;
   if (['off', 'eco', 'pause'].includes(d.batteryMode)) patch.batteryMode = d.batteryMode;
@@ -612,11 +828,19 @@ function sanitize(d) {
     const ids = screen.getAllDisplays().map((x) => x.id);
     patch.glowDisplays = d.glowDisplays.filter((x) => ids.includes(x));
   }
+  if (patch.halfDiscSide && patch.halfDiscSide !== settings.halfDiscSide && !('halfDiscG' in d)) {
+    patch.halfDiscG = null;
+  }
+  if (patch.lyricStyle === 'simple' && settings.lyricStyle !== 'simple' && settings.pastLines === 0 && settings.futureLines <= 1 && !('pastLines' in d)) {
+    patch.pastLines = 1;
+    patch.futureLines = 2;
+  }
   // box size follows the style until you size the box yourself
-  if (patch.lyricStyle && patch.lyricStyle !== settings.lyricStyle && settings.boxAuto !== false) {
+  if (patch.lyricStyle && patch.lyricStyle !== settings.lyricStyle && (settings.boxAuto !== false || patch.lyricStyle === 'halfDisc' || settings.lyricStyle === 'halfDisc')) {
     const rec = styleDef(patch.lyricStyle).rec;
-    patch.lyricW = rec[0]; patch.lyricH = rec[1];
-  } else if (('lyricW' in patch || 'lyricH' in patch) && !patch.lyricStyle) {
+    if (!('lyricW' in d)) patch.lyricW = rec[0];
+    if (!('lyricH' in d)) patch.lyricH = rec[1];
+  } else if (('lyricW' in patch || 'lyricH' in patch) && !patch.lyricStyle && !d.keepBoxAuto) {
     patch.boxAuto = false;
   }
   return patch;
@@ -973,11 +1197,23 @@ function installUpdate() {
 // ---------- the settings window ----------
 let settingsWin = null;
 function stateObj() {
+  const np = lastMedia && !lastMedia.none
+    ? {
+      title: lastMedia.title || '',
+      artist: lastMedia.artist || '',
+      album: lastMedia.album || '',
+      genre: lastMedia.genre || '',
+      mood: lastMedia.genreMood || 'pop',
+      playing: !!lastMedia.playing,
+    }
+    : null;
   return {
     settings: { ...settings },
     editMode,
     runtime: runtimeObj(),
     displays: displayList(),
+    nowPlaying: np,
+    art: lastArt || null,
     packaged: app.isPackaged,
     storeBuild: isStoreBuild,
     version: app.getVersion(),
@@ -992,6 +1228,9 @@ function metaObj() {
     discStyles: DISC_STYLES,
     palettes: PALETTES,
     lyricColors: LYRIC_COLORS,
+    lyricThemes: LYRIC_THEMES,
+    weatherTypes: WEATHER_TYPES,
+    vibePresets: VIBE_PRESETS,
   };
 }
 function sendState() {
@@ -1027,7 +1266,7 @@ ipcMain.on('hs-set', (_e, d) => commit(sanitize(d)));
 ipcMain.on('hs-act', (_e, name) => {
   if (name === 'toggle-edit') setEdit(!editMode);
   else if (name === 'toggle-pause') { manualPaused = !manualPaused; reconcileOverlays(false); }
-  else if (name === 'reset-layout') commit({ lyricG: null, discG: null, lyricRot: 0, discRot: 0 });
+  else if (name === 'reset-layout') commit({ lyricG: null, halfDiscG: null, discG: null, lyricRot: 0, discRot: 0 });
   else if (name === 'fit-box') { const r = styleDef(settings.lyricStyle).rec; commit({ lyricW: r[0], lyricH: r[1], boxAuto: true }); }
   else if (name === 'check-update') checkForUpdates(true);
   else if (name === 'download-update') downloadUpdate();
@@ -1155,7 +1394,7 @@ function buildTray() {
   const items = [
     { label: 'Open Halo settings', click: openSettings },
     {
-      label: manualPaused ? 'Resume desktop overlay' : 'Pause desktop overlay',
+      label: manualPaused ? 'Resume desktop overlay  (Ctrl+Alt+P)' : 'Pause desktop overlay  (Ctrl+Alt+P)',
       click: () => { manualPaused = !manualPaused; reconcileOverlays(false); },
     },
   ];
@@ -1166,7 +1405,16 @@ function buildTray() {
     { type: 'separator' },
     toggle('Edge glow', 'glow'),
     toggle('Lyrics', 'lyrics'),
-    toggle('Record player', 'showDisc'),
+    toggle('Companion / Record', 'showDisc'),
+    {
+      label: 'Weather',
+      submenu: WEATHER_TYPES.map(([id, label]) => ({
+        label,
+        type: 'radio',
+        checked: settings.weather === id,
+        click: () => commit({ weather: id }),
+      })),
+    },
     { type: 'separator' },
     { label: 'Edit layout on screen  (Ctrl+Alt+L)', type: 'checkbox', checked: editMode, click: () => setEdit(!editMode) },
     { type: 'separator' },
@@ -1262,44 +1510,73 @@ function isTrustedArtUrl(rawUrl) {
   }
 }
 
-async function fetchArtFallback(m, token) {
+async function fetchItunesMeta(m, token, wantArt = true) {
   try {
     if (!m.title || !m.artist || !canQueryExternalApis(m)) return;
     const sz = settings.discSize <= 260 ? '300x300bb' : '600x600bb';
     const cacheKey = `${m.artist.toLowerCase()}|${m.title.toLowerCase()}|${sz}`;
     if (artCache.has(cacheKey)) {
       const cached = artCache.get(cacheKey);
-      if (cached && token === artToken && !lastArt) {
-        lastArt = cached;
-        broadcast('art', cached);
+      if (cached && token === artToken) {
+        if (cached.genre && !lastGenre) {
+          lastGenre = cached.genre;
+          enrichAndBroadcastMedia();
+        }
+        if (wantArt && cached.b64 && !lastArt) {
+          lastArt = cached.b64;
+          broadcast('art', cached.b64);
+          sendState();
+        }
       }
       return;
     }
     const clean = mediaFilter.cleanTitle(m.title) || m.title;
     const r = await fetchJson(`https://itunes.apple.com/search?${new URLSearchParams({ term: `${m.artist} ${clean}`, entity: 'song', limit: '5' })}`);
-    const url = mediaFilter.pickBestItunesArt(m, r && r.results);
-    if (!url) { cacheSet(artCache, cacheKey, null); console.log('[art] fallback found nothing'); return; }
-    const imgUrl = url.replace('100x100bb', sz);
-    if (!isTrustedArtUrl(imgUrl)) return;
-    const img = await fetch(imgUrl, { headers: { 'User-Agent': apiUserAgent() }, signal: AbortSignal.timeout(10000) });
-    if (!img.ok) return;
-    const b64 = Buffer.from(await img.arrayBuffer()).toString('base64');
-    cacheSet(artCache, cacheKey, b64);
-    if (token !== artToken || lastArt) return;
-    lastArt = b64;
-    console.log('[art] fallback cover from iTunes,', Math.round(b64.length / 1024), 'KB');
-    broadcast('art', b64);
+    const meta = mediaFilter.pickBestItunesMeta(m, r && r.results);
+    if (!meta) { cacheSet(artCache, cacheKey, null); console.log('[art] fallback found nothing'); return; }
+    let b64 = null;
+    if (wantArt && meta.artworkUrl100 && !lastArt) {
+      const imgUrl = meta.artworkUrl100.replace('100x100bb', sz);
+      if (isTrustedArtUrl(imgUrl)) {
+        const img = await fetch(imgUrl, { headers: { 'User-Agent': apiUserAgent() }, signal: AbortSignal.timeout(10000) });
+        if (img.ok) b64 = Buffer.from(await img.arrayBuffer()).toString('base64');
+      }
+    }
+    cacheSet(artCache, cacheKey, { b64, genre: meta.genre || '' });
+    if (token !== artToken) return;
+    if (meta.genre && !lastGenre) {
+      lastGenre = meta.genre;
+      enrichAndBroadcastMedia();
+    }
+    if (wantArt && b64 && !lastArt) {
+      lastArt = b64;
+      console.log('[art] fallback cover from iTunes,', Math.round(b64.length / 1024), 'KB');
+      broadcast('art', b64);
+      sendState();
+    }
   } catch (e) { console.log('[art] fallback failed:', e.message); }
 }
+const fetchArtFallback = (m, token) => fetchItunesMeta(m, token, true);
 
 // ---------- media session via PowerShell ----------
 let currentKey = null;
+let lastGenre = '';
 let lastLogged = '';
 let lastIgnoredSig = '';
 let lastSessions = [];
 let thumbRequestedFor = null;
 let lastSentMedia = null;
 let lastSentAt = 0;
+
+function enrichAndBroadcastMedia() {
+  if (!lastMedia || lastMedia.none) return;
+  const gInfo = mediaFilter.classifyGenre(lastGenre || lastMedia.rawGenre || '', lastMedia.title, lastMedia.artist);
+  lastMedia = { ...lastMedia, genre: gInfo.label, genreMood: gInfo.mood };
+  lastSentMedia = { ...lastMedia };
+  lastSentAt = Date.now();
+  broadcast('media', lastMedia);
+  sendState();
+}
 
 function applySessions(sessions) {
   lastSessions = Array.isArray(sessions) ? sessions : [];
@@ -1317,7 +1594,7 @@ function applySessions(sessions) {
     const noneMsg = { none: true };
     if (lastLogged !== 'none') { lastLogged = 'none'; console.log('[media] none'); }
     if (currentKey !== null) {
-      currentKey = null; lastArt = null; thumbRequestedFor = null;
+      currentKey = null; lastArt = null; lastGenre = ''; thumbRequestedFor = null;
       ++lyricToken; ++artToken;
       lastLyrics = { lines: null };
       broadcast('lyrics', lastLyrics);
@@ -1328,6 +1605,7 @@ function applySessions(sessions) {
       lastSentMedia = 'none';
       lastSentAt = Date.now();
       broadcast('media', noneMsg);
+      sendState();
     }
     return;
   }
@@ -1339,14 +1617,19 @@ function applySessions(sessions) {
   if (m.key !== currentKey) {
     currentKey = m.key;
     lastArt = null;
+    lastGenre = m.genre || '';
     thumbRequestedFor = null;
     broadcast('art', null);
     loadLyrics(m);
-    // if Windows hands us no cover within a couple of seconds, look one up
+    const token = ++artToken;
+    // Fetch cover fallback (if needed) and genre metadata from iTunes
     if (needsArt()) {
-      const token = ++artToken;
-      setTimeout(() => { if (token === artToken && !lastArt) fetchArtFallback(m, token); }, 2500);
+      setTimeout(() => { if (token === artToken) fetchItunesMeta(m, token, !lastArt); }, 2500);
+    } else if (!lastGenre && canQueryExternalApis(m)) {
+      setTimeout(() => { if (token === artToken && !lastGenre) fetchItunesMeta(m, token, false); }, 1200);
     }
+  } else if (m.genre && !lastGenre) {
+    lastGenre = m.genre;
   }
 
   const art = m.art;
@@ -1355,17 +1638,19 @@ function applySessions(sessions) {
     lastArt = art;
     console.log('[art] cover from Windows,', Math.round(art.length / 1024), 'KB');
     broadcast('art', art);
+    sendState();
   } else if (needsArt() && !lastArt && m.hasThumb && thumbRequestedFor !== m.key && mediaProc && mediaProc.stdin.writable) {
     thumbRequestedFor = m.key;
     try { mediaProc.stdin.write(`thumb:${m.key}\n`); } catch { /* ignore */ }
   }
 
-  const out = { ...m };
+  const gInfo = mediaFilter.classifyGenre(lastGenre || m.genre || '', m.title, m.artist);
+  const out = { ...m, rawGenre: m.genre || '', genre: gInfo.label, genreMood: gInfo.mood };
   delete out.art;
   const now = Date.now();
   const prev = lastSentMedia && typeof lastSentMedia === 'object' ? lastSentMedia : null;
   const wasPlaying = !!(prev && prev.playing);
-  let shouldSend = !prev || prev.key !== out.key || prev.playing !== out.playing || prev.durMs !== out.durMs;
+  let shouldSend = !prev || prev.key !== out.key || prev.playing !== out.playing || prev.durMs !== out.durMs || prev.genre !== out.genre;
   if (!shouldSend && out.playing) {
     const predictedPos = (prev.posMs || 0) + (now - lastSentAt);
     if (Math.abs((out.posMs || 0) - predictedPos) > 350 || now - lastSentAt >= 2000) {
@@ -1379,6 +1664,7 @@ function applySessions(sessions) {
     lastSentMedia = { ...out };
     lastSentAt = now;
     broadcast('media', out);
+    sendState();
   }
   if (!wasPlaying && out.playing) {
     const owner = audioOwnerWin();
@@ -1442,6 +1728,7 @@ app.whenReady().then(() => {
   };
   // emergency exits that work even if the overlay or tray is hard to reach
   globalShortcut.register('CommandOrControl+Alt+L', () => setEdit(!editMode));
+  globalShortcut.register('CommandOrControl+Alt+P', () => { manualPaused = !manualPaused; reconcileOverlays(false); });
   globalShortcut.register('CommandOrControl+Alt+Q', () => app.quit());
   screen.on('display-added', refresh);
   screen.on('display-removed', refresh);

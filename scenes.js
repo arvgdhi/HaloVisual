@@ -59,6 +59,26 @@
     return out;
   }
 
+  const wordOffsetCache = new WeakMap();
+  function lineWordOffset(L, idx) {
+    if (!L || idx <= 0) return 0;
+    let arr = wordOffsetCache.get(L);
+    if (!arr) {
+      arr = new Int32Array(L.length);
+      let acc = 0;
+      for (let i = 0; i < L.length; i++) {
+        arr[i] = acc;
+        acc += lineWords(L, i).length;
+      }
+      wordOffsetCache.set(L, arr);
+    }
+    return idx < arr.length ? arr[idx] : 0;
+  }
+  function getWordCol(env, seqIdx, alpha = 1) {
+    if (env && typeof env.wordColor === 'function') return env.wordColor(seqIdx, alpha);
+    return alpha >= 0.99 ? '#ffffff' : `rgba(255,255,255,${alpha})`;
+  }
+
   // ---------- icons for words ----------
   const ICON = {
     wait: '⏳', minute: '⏱️', second: '⏱️', hour: '⌛', time: '⏰', clock: '⏰',
@@ -113,56 +133,127 @@
   // Kinetic type
   // ======================================================================
 
-  // Ship: words land one by one on a wall that drifts in 3D
+  // Ship (Words on a Wall): normal-flow flex rows on a gently tilted 3D poster wall so words never clash
   SC.ship = (root, env) => {
     root.classList.add('sc-ship');
     const wall = mk('div', 'wall', root);
+    const track = mk('div', 'wall-track', wall);
     const rows = new Map();
-    let lastFs = '', lastWallTf = '';
+    let lastFs = '', lastWallTf = '', lastAlign = '', lastTrackTf = '';
+    let trackY = 0, placed = false, lastNow = 0, lastPalSig = '';
+
     function ensure(i) {
       if (rows.has(i)) return rows.get(i);
       const ws = lineWords(env.L, i);
+      const base = lineWordOffset(env.L, i);
       let r = null;
       if (ws.length) {
-        const el = mk('div', 'row', wall);
+        const el = mk('div', 'row', track);
+        el.dataset.idx = String(i);
         r = {
-          el, settled: false, lastTf: '', lastOpa: '',
-          words: ws.map((w) => ({ el: mk('span', 'w', el, w.text), start: w.start, lastTf: '', lastOpa: '' })),
+          el, i, settled: false, lastOpa: '',
+          words: ws.map((w, k) => {
+            const sp = mk('span', 'w', el, w.text);
+            const seq = base + k;
+            sp.style.setProperty('--w-on', getWordCol(env, seq, 1));
+            return { el: sp, seq, start: w.start, end: w.end, lastTf: '', lastOpa: '', lastHot: null };
+          }),
         };
       }
       rows.set(i, r);
       return r;
     }
+
     return {
       update(pos, now, idx) {
         const S = env.S(), H = env.H();
-        const fs = Math.min(S.fontSize * 1.15, H * 0.2).toFixed(1) + 'px';
+        const fxScale = S.effectScale || 1;
+        const dt = lastNow ? Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000)) : 0.016;
+        lastNow = now;
+
+        const fs = Math.max(12, Math.min(S.fontSize * 1.12, H * 0.58)).toFixed(1) + 'px';
         if (fs !== lastFs) { lastFs = fs; root.style.fontSize = fs; }
-        const wtf = `rotateY(${(Math.sin(now / 2600) * 8).toFixed(2)}deg) rotateX(${(2 + Math.cos(now / 3300) * 4).toFixed(2)}deg)`;
+        const just = S.lyricAlign === 'left' ? 'flex-start' : S.lyricAlign === 'right' ? 'flex-end' : 'center';
+        if (just !== lastAlign) { lastAlign = just; root.style.setProperty('--ship-just', just); }
+
+        const palSig = env.paletteSig ? env.paletteSig() : '';
+        if (palSig !== lastPalSig) {
+          lastPalSig = palSig;
+          for (const r of rows.values()) {
+            if (!r) continue;
+            for (const w of r.words) w.el.style.setProperty('--w-on', getWordCol(env, w.seq, 1));
+          }
+        }
+
+        const wtf = `rotateY(${(Math.sin(now / 2800) * 6.5).toFixed(2)}deg) rotateX(${(2 + Math.cos(now / 3600) * 3.5).toFixed(2)}deg)`;
         if (wtf !== lastWallTf) { lastWallTf = wtf; wall.style.transform = wtf; }
-        for (const [i, r] of rows) if (i > idx || i < idx - 3) { if (r) r.el.remove(); rows.delete(i); }
-        for (let i = Math.max(0, idx - 3); i <= idx; i++) {
+
+        const minI = Math.max(0, idx - 4);
+        const maxI = Math.min(env.L.length - 1, idx + 1);
+        for (const [i, r] of rows) {
+          if (i < minI || i > maxI) {
+            if (r) r.el.remove();
+            rows.delete(i);
+          }
+        }
+        // Keep rows mounted in strictly ascending order for overlap-free flex flow
+        for (let i = minI; i <= maxI; i++) {
+          const had = rows.has(i);
           const r = ensure(i);
           if (!r) continue;
-          const d = idx - i;
-          const rtf = `translate3d(0, ${(-d * 1.75).toFixed(2)}em, ${-d * 140}px) translateY(-50%)`;
-          const ropa = d === 0 ? '1' : Math.max(0, 0.55 - 0.18 * (d - 1)).toFixed(2);
-          if (rtf !== r.lastTf) { r.lastTf = rtf; r.el.style.transform = rtf; }
-          if (ropa !== r.lastOpa) { r.lastOpa = ropa; r.el.style.opacity = ropa; }
-          if (d > 0 && r.settled) continue;
-          let all = true;
-          for (const w of r.words) {
-            const t = pos - w.start;
-            if (t < 700) all = false;
-            const e = t < 0 ? 0 : easeOutCubic(clamp01(t / 380));
-            const pop = t < 0 ? 0 : Math.exp(-t / 150) * 0.18;
-            const tf = `translate3d(0, ${((e - 1) * 0.6).toFixed(3)}em, ${((1 - e) * 650).toFixed(0)}px) scale(${(1 + pop).toFixed(3)})`;
-            const opa = t < 0 ? '0' : clamp01(t / 110).toFixed(2);
-            if (tf !== w.lastTf) { w.lastTf = tf; w.el.style.transform = tf; }
-            if (opa !== w.lastOpa) { w.lastOpa = opa; w.el.style.opacity = opa; }
+          if (!had) {
+            let beforeEl = null;
+            for (const ch of track.children) {
+              if (+ch.dataset.idx > i) { beforeEl = ch; break; }
+            }
+            if (beforeEl) track.insertBefore(r.el, beforeEl);
+            else track.appendChild(r.el);
           }
-          r.settled = all;
+          const d = i - idx;
+          const isCur = d === 0;
+          r.el.classList.toggle('cur', isCur);
+          const ropa = isCur ? '1' : d === -1 ? '0.52' : d === -2 ? '0.28' : d === 1 ? '0.32' : '0.16';
+          if (ropa !== r.lastOpa) { r.lastOpa = ropa; r.el.style.opacity = ropa; }
+
+          if (d !== 0 && r.settled && d < 0) continue;
+          let allDone = true;
+          for (const w of r.words) {
+            if (d < 0) {
+              if (w.lastTf !== 'none') { w.lastTf = 'none'; w.el.style.transform = 'none'; }
+              if (w.lastOpa !== '1') { w.lastOpa = '1'; w.el.style.opacity = '1'; }
+              if (w.lastHot !== false) { w.lastHot = false; w.el.classList.remove('hot'); }
+            } else if (d > 0) {
+              if (w.lastTf !== 'translate3d(0,0.2em,-24px)') { w.lastTf = 'translate3d(0,0.2em,-24px)'; w.el.style.transform = w.lastTf; }
+              if (w.lastOpa !== '0.65') { w.lastOpa = '0.65'; w.el.style.opacity = '0.65'; }
+              if (w.lastHot !== false) { w.lastHot = false; w.el.classList.remove('hot'); }
+              allDone = false;
+            } else {
+              const t = pos - w.start;
+              if (t < 650) allDone = false;
+              const e = t < 0 ? 0 : easeOutCubic(clamp01(t / 340));
+              const pop = t < 0 ? 0 : Math.exp(-t / 150) * 0.14 * Math.min(2.2, fxScale);
+              const hot = pos >= w.start && pos < w.end + 140;
+              if (hot !== w.lastHot) { w.lastHot = hot; w.el.classList.toggle('hot', hot); }
+              const tf = t < 0
+                ? 'translate3d(0, 0.36em, 90px) scale(0.92)'
+                : `translate3d(0, ${((1 - e) * 0.36).toFixed(3)}em, ${((1 - e) * 90).toFixed(0)}px) scale(${(1 + pop).toFixed(3)})`;
+              const opa = t < 0 ? '0.16' : (0.16 + 0.84 * clamp01(t / 120)).toFixed(2);
+              if (tf !== w.lastTf) { w.lastTf = tf; w.el.style.transform = tf; }
+              if (opa !== w.lastOpa) { w.lastOpa = opa; w.el.style.opacity = opa; }
+            }
+          }
+          r.settled = allDone;
         }
+
+        // Smoothly center the active row vertically inside the wall viewport
+        const curRow = rows.get(idx);
+        const targetY = curRow
+          ? H * 0.54 - (curRow.el.offsetTop + curRow.el.offsetHeight * 0.5)
+          : H * 0.45;
+        if (!placed) { trackY = targetY; placed = true; }
+        else trackY += (targetY - trackY) * (1 - Math.exp(-dt * 7.5));
+        const ttf = `translate3d(0, ${trackY.toFixed(1)}px, 0)`;
+        if (ttf !== lastTrackTf) { lastTrackTf = ttf; track.style.transform = ttf; }
       },
     };
   };
@@ -376,7 +467,7 @@
             if (curSlot < 0) curSlot = 0;
           }
 
-          const fs = Math.max(16, Math.min(S.fontSize * scale * 1.15, ch * 0.145));
+          const fs = Math.max(14, Math.min(S.fontSize * scale * 1.15, ch * 0.42));
           const lineStep = fs * 1.28;
           const weight = S.bold ? 800 : 600;
           const fontSpec = `${weight} ${fs.toFixed(1)}px ${fontFor(S)}`;
@@ -405,7 +496,8 @@
           const wordHit = Math.exp(-hitAge / 150);
           const beat = env.level();
 
-          const frameSig = `${cw}x${ch}|${curSlot}|${activeWi}|${Math.round(scrollX * 4)}|${Math.round(scrollY * 4)}|${Math.round(wordHit * 50)}|${Math.round(beat * 40)}|${cols.c1}|${cols.c2}|${cols.on}|${cols.off}|${cacheSig}|${lowFx ? 1 : 0}`;
+          const palSig = env.paletteSig ? env.paletteSig() : '';
+          const frameSig = `${cw}x${ch}|${curSlot}|${activeWi}|${Math.round(scrollX * 4)}|${Math.round(scrollY * 4)}|${Math.round(wordHit * 50)}|${Math.round(beat * 40)}|${cols.c1}|${cols.c2}|${cols.on}|${cols.off}|${palSig}|${cacheSig}|${lowFx ? 1 : 0}`;
           if (frameSig === lastFrameSig) return;
           lastFrameSig = frameSig;
 
@@ -445,9 +537,10 @@
               sctx.scale(wScale, wScale);
               sctx.globalAlpha = lineAlpha;
 
+              const wBaseSeq = lineWordOffset(env.L, nonEmpty[si].idx);
               if (isHot) {
                 const g = sctx.createLinearGradient(-it.fullW * 0.5, 0, it.fullW * 0.5, 0);
-                g.addColorStop(0, cols.c1);
+                g.addColorStop(0, getWordCol(env, wBaseSeq + k, 1));
                 g.addColorStop(1, cols.c2);
                 sctx.fillStyle = g;
                 if (!lowFx) {
@@ -456,7 +549,7 @@
                   sctx.shadowOffsetY = 0;
                 }
               } else {
-                sctx.fillStyle = isSung ? cols.on : cols.off;
+                sctx.fillStyle = getWordCol(env, wBaseSeq + k, isSung ? 1 : 0.42);
               }
 
               sctx.font = fontSpec;
@@ -526,16 +619,20 @@
       }
       const roles = groups.length === 1 ? ['huge'] : groups.length === 2 ? ['huge', 'box']
         : groups.length === 3 ? ['small', 'huge', 'box'] : ['small', 'huge', 'box', 'mid'];
+      const base = lineWordOffset(env.L, idx);
+      let wCursor = 0;
       groups.forEach((g, gi) => {
         const row = mk('div', 'vrow ' + roles[gi], box);
         const inner = roles[gi] === 'box' ? mk('span', 'vpill', row) : row;
         if (roles[gi] === 'box') pill = { el: inner, start: g[0].start, lastTf: '', lastOpa: '' };
         for (const w of g) {
           const sp = mk('span', 'vw', inner);
-          mk('span', 'vt', sp, w.text);
+          const seq = base + wCursor++;
+          const txt = mk('span', 'vt', sp, w.text);
+          if (roles[gi] !== 'box') txt.style.color = getWordCol(env, seq, 1);
           const ic = iconFor(w.text);
           if (ic) mk('span', 'vi', sp, ic);
-          words.push({ el: sp, start: w.start, lastTf: '', lastOpa: '' });
+          words.push({ el: sp, txt, seq, inBox: roles[gi] === 'box', start: w.start, lastTf: '', lastOpa: '' });
         }
       });
     }
@@ -548,12 +645,18 @@
       root.style.fontSize = (S.fontSize * 1.2).toFixed(1) + 'px';
       box.style.transform = 'translate(-50%,-50%)';
       const bw = box.offsetWidth || 1, bh = box.offsetHeight || 1;
-      const s = Math.min((W * 0.94) / bw, (H * 0.92) / bh, 1.4);
+      const s = Math.min((W * 0.94) / bw, (H * 0.92) / bh, 3.4);
       box.style.transform = `translate(-50%,-50%) scale(${s.toFixed(3)})`;
     }
+    let lastPal = '';
     return {
       update(pos, now, idx) {
         if (idx !== built) { built = idx; build(idx); }
+        const pal = env.paletteSig ? env.paletteSig() : '';
+        if (pal !== lastPal) {
+          lastPal = pal;
+          for (const w of words) if (!w.inBox && w.txt) w.txt.style.color = getWordCol(env, w.seq, 1);
+        }
         fit();
         if (pill) {
           const t = pos - pill.start;
@@ -630,7 +733,7 @@
       function rebuild(idx) {
         body.textContent = ''; rows = []; curRow = null; lastN = -1;
         const H = env.H(), S = env.S();
-        const fs = Math.min(S.fontSize * 0.62, H / 6.5);
+        const fs = Math.min(S.fontSize * 0.65, H / 3.2);
         root.style.fontSize = fs.toFixed(1) + 'px';
         const maxRows = Math.max(6, Math.floor((H - fs * 2.6) / (fs * 1.55)) + 6);
         const list = [];
@@ -690,7 +793,7 @@
             const ws = lineWords(env.L, idx);
             if (ws.length) {
               const g = sv('g', {}, svg);
-              cur = build({ g, ws, idx, W, H, S });
+              cur = build({ g, ws, idx, W, H, S, env, baseSeq: lineWordOffset(env.L, idx) });
               cur.g = g;
             }
           }
@@ -716,7 +819,7 @@
   const clampX = (x, text, f, W) => { const hw = text.length * f * 0.3 + 8; return Math.max(hw, Math.min(W - hw, x)); };
 
   // Branches: a line draws itself, and each word lights a node on it
-  SC.branches = lineScene(({ g, ws, idx, W, H, S }) => {
+  SC.branches = lineScene(({ g, ws, idx, W, H, S, env, baseSeq }) => {
     const n = ws.length, f = labelFont(ws, W, S, 1.9);
     const nodes = ws.map((w, i) => ({
       x: n === 1 ? W / 2 : W * 0.08 + (W * 0.84) * (i / (n - 1)),
@@ -746,7 +849,8 @@
       const label = sv('text', { x: clampX(nd.x, w.text, f, W), y: up ? nd.y - 18 : nd.y + 18 + f * 0.72, 'text-anchor': 'middle', class: 'br-lab' }, g);
       label.textContent = w.text;
       label.style.fontSize = f.toFixed(1) + 'px';
-      return { w, node, label, branch, bl, leaf, up, lastR: '', lastOn: null, lastLOpa: '', lastLTf: '', lastBDash: '', lastLeafOpa: '' };
+      label.style.fill = getWordCol(env, baseSeq + i, 1);
+      return { w, seq: baseSeq + i, node, label, branch, bl, leaf, up, lastR: '', lastOn: null, lastLOpa: '', lastLTf: '', lastBDash: '', lastLeafOpa: '' };
     });
     const keys = [{ t: ws[0].start - 450, l: 0 }, ...ws.map((w, i) => ({ t: w.start, l: lens[i] })), { t: ws[n - 1].end + 300, l: total }];
     let lastDash = '';
@@ -782,7 +886,7 @@
 
   // Constellation: each line traced star by star
   const STAR = 'M0,-1 C.12,-.12 .12,-.12 1,0 C.12,.12 .12,.12 0,1 C-.12,.12 -.12,.12 -1,0 C-.12,-.12 -.12,-.12 0,-1Z';
-  SC.constellation = lineScene(({ g, ws, idx, W, H, S }) => {
+  SC.constellation = lineScene(({ g, ws, idx, W, H, S, env, baseSeq }) => {
     const n = ws.length, f = labelFont(ws, W, S, 1.7), r = rng(hash(idx * 7919 + 13));
     const dust = rng(hash(W * 31 + H));
     for (let k = 0; k < 26; k++) {
@@ -812,6 +916,7 @@
       const label = sv('text', { x: clampX(nd.x, w.text, f, W), y: above ? nd.y - 22 : nd.y + 22 + f * 0.7, 'text-anchor': 'middle', class: 'co-lab' }, g);
       label.textContent = w.text;
       label.style.fontSize = f.toFixed(1) + 'px';
+      label.style.fill = getWordCol(env, baseSeq + i, 1);
       return { w, star, label, nd, lastTf: '', lastOn: null, lastOpa: '' };
     });
     return {
@@ -837,9 +942,9 @@
   });
 
   // Web: each line spun into a spider's web, a strand for every word
-  SC.web = lineScene(({ g, ws, idx, W, H, S }) => {
+  SC.web = lineScene(({ g, ws, idx, W, H, S, env, baseSeq }) => {
     const n = ws.length, spokes = Math.max(n, 5);
-    const f = Math.max(12, Math.min(S.fontSize * 0.66, H * 0.07));
+    const f = Math.max(12, Math.min(S.fontSize * 0.72, H * 0.22));
     const maxLab = Math.max(...ws.map((w) => w.text.length)) * f * 0.58;
     const R = Math.max(50, Math.min(H / 2 - f * 1.9, W / 2 - maxLab - 22));
     const cx = W / 2, cy = H / 2;
@@ -870,6 +975,7 @@
         label = sv('text', { x: lx, y: ly + (s > 0.35 ? f * 0.8 : s < -0.35 ? -4 : f * 0.33), 'text-anchor': c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle', class: 'wb-lab' }, g);
         label.textContent = ws[j].text;
         label.style.fontSize = f.toFixed(1) + 'px';
+        label.style.fill = getWordCol(env, baseSeq + j, 1);
       }
       const dew = sv('circle', { cx: x, cy: y, r: 3, class: 'wb-dew' }, g);
       sp.push({ ln, label, dew, t: tOf(j), lastDash: '', lastDew: '', lastLab: '' });
@@ -896,12 +1002,470 @@
   });
 
   // ======================================================================
+  // Disc Orbit (half spinning disc on screen edge + curved outer lyrics)
+  // ======================================================================
+  SC.halfDisc = (root, env) => {
+    root.classList.add('sc-halfdisc');
+    const canvas = mk('canvas', '', root);
+    const ctx = canvas.getContext('2d');
+    let cw = 0, ch = 0, scale = 1, discAng = 0, lastNow = 0, spin = 0;
+    let slide = 0, lastIdx = -999;
+
+    function drawArcLine(opts) {
+      const { cx, cy, radius, textItems, side, baseAngle, alpha, activeWi, fs, fontSpec, lineWordBase, glowCol, lowFx } = opts;
+      if (!textItems.length || alpha <= 0.01) return;
+      ctx.save();
+      ctx.font = fontSpec;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+
+      // Measure angular width of every character along the circle
+      const spaceW = fs * 0.34;
+      const charEntries = [];
+      let totalArc = 0;
+      for (let wi = 0; wi < textItems.length; wi++) {
+        const w = textItems[wi];
+        if (wi > 0) totalArc += spaceW / radius;
+        const seq = lineWordBase + wi;
+        for (let ci = 0; ci < w.text.length; ci++) {
+          const chStr = w.text[ci];
+          const cwPx = ctx.measureText(chStr).width;
+          const dAng = (cwPx * 1.03) / radius;
+          charEntries.push({
+            chStr,
+            dAng,
+            aOffset: totalArc + dAng * 0.5,
+            wi,
+            seq,
+          });
+          totalArc += dAng;
+        }
+      }
+
+      // Split into 2 concentric outer rings if line exceeds ~130 degrees
+      const maxArc = 2.25;
+      let chunks = [charEntries];
+      if (totalArc > maxArc && textItems.length > 2) {
+        const midWord = Math.ceil(textItems.length / 2);
+        const c1 = [], c2 = [];
+        for (const e of charEntries) (e.wi < midWord ? c1 : c2).push(e);
+        chunks = [c1, c2];
+      }
+
+      chunks.forEach((chunk, ri) => {
+        if (!chunk.length) return;
+        const rUse = radius + ri * fs * 1.34;
+        // Re-compute tight angular spacing on this ring
+        let span = 0;
+        const placed = [];
+        let prevWi = chunk[0].wi;
+        for (const e of chunk) {
+          if (e.wi !== prevWi) { span += spaceW / rUse; prevWi = e.wi; }
+          const cwPx = ctx.measureText(e.chStr).width;
+          const da = (cwPx * 1.04) / rUse;
+          placed.push({ ...e, a: span + da * 0.5 });
+          span += da;
+        }
+        const halfSpan = span * 0.5;
+        // For left-docked disc (right semicircle): angle runs clockwise (-PI/2 .. +PI/2), chars face outward upright
+        // For right-docked disc (left semicircle): angle runs counter-clockwise (3PI/2 .. PI/2), chars stay upright
+        for (const p of placed) {
+          const isHot = p.wi === activeWi;
+          const isSung = activeWi >= 0 ? p.wi <= activeWi : false;
+          const charAlpha = alpha * (activeWi >= 0 ? (isHot ? 1 : isSung ? 0.88 : 0.44) : 1);
+          const col = getWordCol(env, p.seq, charAlpha);
+          const theta = side === 'right'
+            ? (Math.PI - baseAngle) + (halfSpan - p.a)
+            : baseAngle - halfSpan + p.a;
+          const px = cx + Math.cos(theta) * rUse;
+          const py = cy + Math.sin(theta) * rUse;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(side === 'right' ? theta - Math.PI : theta);
+          // Rotate tangent text upright so words read top-to-bottom along both left & right discs
+          ctx.rotate(side === 'right' ? -Math.PI / 2 : Math.PI / 2);
+          ctx.fillStyle = col;
+          if (isHot && !lowFx) {
+            ctx.shadowColor = glowCol;
+            ctx.shadowBlur = 14 * scale;
+          }
+          ctx.fillText(p.chStr, 0, 0);
+          ctx.restore();
+        }
+      });
+
+      ctx.restore();
+      return chunks.length;
+    }
+
+    return {
+      update(pos, now, idx) {
+        const S = env.S(), W = env.W(), H = env.H();
+        const perf = env.perf ? env.perf() : { reducedEffects: false };
+        const lowFx = !!perf.reducedEffects;
+        const dpr = Math.min(window.devicePixelRatio || 1, lowFx ? 1 : 1.75);
+        scale = dpr;
+        const nw = Math.max(80, Math.round(W * dpr));
+        const nh = Math.max(80, Math.round(H * dpr));
+        if (nw !== cw || nh !== ch) { cw = nw; ch = nh; canvas.width = cw; canvas.height = ch; }
+
+        const dt = lastNow ? Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000)) : 0.016;
+        lastNow = now;
+        const m = env.media();
+        const playing = !!(m && m.playing) || !!env.demo;
+        const targetSpin = playing ? 0.85 : 0;
+        spin += (targetSpin - spin) * Math.min(1, dt * 2.5);
+        discAng = (discAng + spin * dt) % (Math.PI * 2);
+
+        if (idx !== lastIdx) {
+          slide = idx > lastIdx ? 1 : -1;
+          lastIdx = idx;
+        }
+        slide *= Math.exp(-dt * 6.5);
+
+        const cols = env.colors ? env.colors() : { c1: '#7c5cff', c2: '#ff4fa3', glow: 'rgba(124,92,255,0.55)' };
+        const side = S.halfDiscSide === 'right' ? 'right' : 'left';
+        const beat = env.level ? env.level() : 0;
+        const fxScale = S.effectScale || 1;
+        const cx = side === 'right' ? cw : 0;
+        const cy = ch * 0.5;
+        const discR = Math.max(62 * dpr, Math.min(ch * 0.34, cw * 0.42));
+        const fs = Math.max(14 * dpr, Math.min(S.fontSize * dpr * 0.96, ch * 0.14));
+        const weight = S.bold ? 800 : 600;
+        const fontSpec = `${weight} ${fs.toFixed(1)}px ${fontFor(S)}`;
+
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Glowing rim halo behind half disc
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const haloR = discR * (1.28 + beat * 0.22 * Math.min(2, fxScale));
+        const hg = ctx.createRadialGradient(cx, cy, discR * 0.72, cx, cy, haloR);
+        hg.addColorStop(0, cols.glow);
+        hg.addColorStop(0.45, cols.c1);
+        hg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.45 + beat * 0.38;
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Draw spinning half disc clipped cleanly at canvas edge
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(discAng);
+        const art = env.artImg ? env.artImg() : null;
+
+        // Vinyl disc body
+        ctx.beginPath();
+        ctx.arc(0, 0, discR, 0, Math.PI * 2);
+        ctx.fillStyle = '#0e0f15';
+        ctx.fill();
+
+        if (art && art.complete && art.naturalWidth > 0 && S.discStyle === 'picture') {
+          ctx.save();
+          ctx.clip();
+          ctx.drawImage(art, -discR, -discR, discR * 2, discR * 2);
+          ctx.restore();
+        } else {
+          // Grooves
+          for (let r = discR * 0.46; r < discR * 0.98; r += Math.max(3, discR * 0.032)) {
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.065)';
+            ctx.lineWidth = Math.max(1, dpr * 0.8);
+            ctx.stroke();
+          }
+        }
+
+        // Conic sheen highlight
+        const sg = ctx.createLinearGradient(-discR, -discR, discR, discR);
+        sg.addColorStop(0, 'rgba(255,255,255,0)');
+        sg.addColorStop(0.45, 'rgba(255,255,255,0.14)');
+        sg.addColorStop(0.55, 'rgba(255,255,255,0.03)');
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(0, 0, discR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Center album label
+        const lr = discR * 0.4;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, lr, 0, Math.PI * 2);
+        ctx.clip();
+        if (art && art.complete && art.naturalWidth > 0) {
+          ctx.drawImage(art, -lr, -lr, lr * 2, lr * 2);
+        } else {
+          const lg = ctx.createLinearGradient(-lr, -lr, lr, lr);
+          lg.addColorStop(0, cols.c1);
+          lg.addColorStop(1, cols.c2);
+          ctx.fillStyle = lg;
+          ctx.fillRect(-lr, -lr, lr * 2, lr * 2);
+        }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = Math.max(1.5, 2 * dpr);
+        ctx.beginPath();
+        ctx.arc(0, 0, discR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Orbiting lyrics STRICTLY OUTSIDE the disc circumference
+        const rText = discR + Math.max(24 * dpr, fs * 0.88);
+        const curWords = idx >= 0 ? lineWords(env.L, idx) : [];
+        let activeWi = -1;
+        for (let i = 0; i < curWords.length; i++) if (pos >= curWords[i].start) activeWi = i;
+
+        // Ambient orbital guide ring
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = dpr;
+        ctx.setLineDash([4 * dpr, 7 * dpr]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rText, side === 'right' ? Math.PI * 0.55 : -Math.PI * 0.45, side === 'right' ? Math.PI * 1.45 : Math.PI * 0.45);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw active line centered at angle 0, then place next-line preview strictly outside active rings
+        const activeRings = drawArcLine({
+          cx, cy, radius: rText,
+          textItems: curWords,
+          side,
+          baseAngle: slide * 0.28,
+          alpha: 1,
+          activeWi,
+          fs,
+          fontSpec,
+          lineWordBase: lineWordOffset(env.L, idx),
+          glowCol: cols.glow,
+          lowFx,
+        }) || 1;
+
+        const nextWords = idx + 1 < env.L.length ? lineWords(env.L, idx + 1) : [];
+        const nextRadius = rText + activeRings * fs * 1.38 + fs * 0.35;
+        const maxFitR = Math.min(cw - 18 * dpr, ch * 0.49);
+        if (nextWords.length && nextRadius + fs * 0.5 < maxFitR) {
+          const nextFs = fs * 0.66;
+          drawArcLine({
+            cx, cy, radius: nextRadius,
+            textItems: nextWords.slice(0, 6),
+            side,
+            baseAngle: 0.08 + slide * 0.16,
+            alpha: 0.34,
+            activeWi: -1,
+            fs: nextFs,
+            fontSpec: `${weight} ${nextFs.toFixed(1)}px ${fontFor(S)}`,
+            lineWordBase: lineWordOffset(env.L, idx + 1),
+            glowCol: cols.glow,
+            lowFx: true,
+          });
+        }
+      },
+    };
+  };
+
+  // ======================================================================
+  // Ribbons: lyrics glide smoothly along flowing, music-reactive silk ribbons
+  // ======================================================================
+  SC.ribbons = (root, env) => {
+    root.classList.add('sc-ribbons');
+    const canvas = mk('canvas', '', root);
+    const ctx = canvas.getContext('2d');
+    let cw = 0, ch = 0, scale = 1, phase = 0, lastNow = 0;
+
+    function sampleRibbon(laneY, amp, freq, lanePhase, nSamples) {
+      const pts = [];
+      let arcLen = 0;
+      for (let i = 0; i <= nSamples; i++) {
+        const u = i / nSamples;
+        const x = u * cw;
+        const y = laneY +
+          Math.sin(u * Math.PI * freq + lanePhase) * amp +
+          Math.cos(u * Math.PI * (freq * 1.7) - lanePhase * 0.65) * amp * 0.28;
+        if (i > 0) {
+          const dx = x - pts[i - 1].x;
+          const dy = y - pts[i - 1].y;
+          arcLen += Math.hypot(dx, dy);
+        }
+        pts.push({ x, y, s: arcLen, ang: 0 });
+      }
+      for (let i = 0; i < pts.length; i++) {
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[Math.min(pts.length - 1, i + 1)];
+        pts[i].ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      }
+      return { pts, total: arcLen };
+    }
+
+    function lookupArc(rib, sTarget) {
+      const { pts } = rib;
+      if (sTarget <= 0) return pts[0];
+      if (sTarget >= rib.total) return pts[pts.length - 1];
+      let lo = 0, hi = pts.length - 1;
+      while (lo < hi - 1) {
+        const mid = (lo + hi) >> 1;
+        if (pts[mid].s <= sTarget) lo = mid; else hi = mid;
+      }
+      const a = pts[lo], b = pts[hi];
+      const t = (sTarget - a.s) / Math.max(0.001, b.s - a.s);
+      return {
+        x: lerp(a.x, b.x, t),
+        y: lerp(a.y, b.y, t),
+        ang: lerp(a.ang, b.ang, t),
+      };
+    }
+
+    return {
+      update(pos, now, idx) {
+        const S = env.S(), W = env.W(), H = env.H();
+        const perf = env.perf ? env.perf() : { reducedEffects: false };
+        const lowFx = !!perf.reducedEffects;
+        const dpr = Math.min(window.devicePixelRatio || 1, lowFx ? 1 : 1.75);
+        scale = dpr;
+        const nw = Math.max(80, Math.round(W * dpr));
+        const nh = Math.max(80, Math.round(H * dpr));
+        if (nw !== cw || nh !== ch) { cw = nw; ch = nh; canvas.width = cw; canvas.height = ch; }
+
+        const dt = lastNow ? Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000)) : 0.016;
+        lastNow = now;
+        const beat = env.level ? env.level() : 0;
+        const fxScale = S.effectScale || 1;
+        phase += dt * (1.05 + beat * 3.8 * Math.min(2, fxScale));
+
+        const cols = env.colors ? env.colors() : { c1: '#7c5cff', c2: '#ff4fa3', glow: 'rgba(124,92,255,0.55)' };
+        const fs = Math.max(14 * dpr, Math.min(S.fontSize * dpr * 1.08, ch * 0.28));
+        const weight = S.bold ? 800 : 600;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const lanes = [
+          { d: -1, y: ch * 0.24, amp: (0.045 + beat * 0.055 * fxScale) * ch, freq: 1.9, ph: phase * 0.72 + 1.4, opa: 0.36, thick: fs * 1.25 },
+          { d: 0, y: ch * 0.5, amp: (0.07 + beat * 0.1 * fxScale) * ch, freq: 1.65, ph: phase, opa: 1.0, thick: fs * 1.68 },
+          { d: 1, y: ch * 0.78, amp: (0.045 + beat * 0.055 * fxScale) * ch, freq: 2.1, ph: phase * 0.85 + 2.8, opa: 0.42, thick: fs * 1.22 },
+        ];
+
+        for (const lane of lanes) {
+          const lineIdx = idx + lane.d;
+          const ws = lineIdx >= 0 && lineIdx < env.L.length ? lineWords(env.L, lineIdx) : [];
+          const rib = sampleRibbon(lane.y, lane.amp, lane.freq, lane.ph, lowFx ? 36 : 56);
+
+          // Draw translucent 3D-shaded silk ribbon band
+          ctx.save();
+          ctx.beginPath();
+          for (let i = 0; i < rib.pts.length; i++) {
+            const p = rib.pts[i];
+            const twist = 0.72 + 0.28 * Math.sin((i / rib.pts.length) * Math.PI * 2 + lane.ph);
+            const hHalf = lane.thick * 0.5 * twist;
+            if (i === 0) ctx.moveTo(p.x, p.y - hHalf);
+            else ctx.lineTo(p.x, p.y - hHalf);
+          }
+          for (let i = rib.pts.length - 1; i >= 0; i--) {
+            const p = rib.pts[i];
+            const twist = 0.72 + 0.28 * Math.sin((i / rib.pts.length) * Math.PI * 2 + lane.ph);
+            const hHalf = lane.thick * 0.5 * twist;
+            ctx.lineTo(p.x, p.y + hHalf);
+          }
+          ctx.closePath();
+
+          const rg = ctx.createLinearGradient(0, 0, cw, 0);
+          rg.addColorStop(0, 'rgba(0,0,0,0)');
+          rg.addColorStop(0.18, lane.d === 0 ? cols.glow : 'rgba(255,255,255,0.08)');
+          rg.addColorStop(0.5, lane.d === 0 ? cols.c1 : cols.c2);
+          rg.addColorStop(0.82, lane.d === 0 ? cols.glow : 'rgba(255,255,255,0.08)');
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = lane.d === 0 ? (0.28 + beat * 0.16) : 0.1;
+          ctx.fillStyle = rg;
+          ctx.fill();
+
+          // Satin top highlight edge
+          ctx.beginPath();
+          for (let i = 0; i < rib.pts.length; i++) {
+            const p = rib.pts[i];
+            const twist = 0.72 + 0.28 * Math.sin((i / rib.pts.length) * Math.PI * 2 + lane.ph);
+            const hHalf = lane.thick * 0.5 * twist;
+            if (i === 0) ctx.moveTo(p.x, p.y - hHalf);
+            else ctx.lineTo(p.x, p.y - hHalf);
+          }
+          ctx.strokeStyle = rg;
+          ctx.lineWidth = Math.max(1.2, 1.8 * dpr);
+          ctx.globalAlpha = lane.d === 0 ? 0.6 : 0.22;
+          ctx.stroke();
+          ctx.restore();
+
+          if (!ws.length) continue;
+
+          // Measure words along the ribbon and glide smoothly past center
+          const lFs = lane.d === 0 ? fs : fs * 0.68;
+          ctx.save();
+          ctx.font = `${weight} ${lFs.toFixed(1)}px ${fontFor(S)}`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'center';
+          const baseWordSeq = lineWordOffset(env.L, lineIdx);
+          const spaceW = lFs * 0.34;
+          let totalW = 0;
+          const charList = [];
+          let activeWi = -1;
+          let activeCenter = 0;
+
+          for (let wi = 0; wi < ws.length; wi++) {
+            const w = ws[wi];
+            if (lane.d === 0 && pos >= w.start) activeWi = wi;
+            if (wi > 0) totalW += spaceW;
+            const wStart = totalW;
+            for (let ci = 0; ci < w.text.length; ci++) {
+              const chStr = w.text[ci];
+              const cwPx = ctx.measureText(chStr).width;
+              charList.push({ chStr, posX: totalW + cwPx * 0.5, wi, seq: baseWordSeq + wi });
+              totalW += cwPx;
+            }
+            if (lane.d === 0 && wi === activeWi) activeCenter = (wStart + totalW) * 0.5;
+          }
+
+          // Center active word for overflowing lines; glide gently across ribbon
+          const lineProg = lane.d === 0
+            ? clamp01((pos - ws[0].start) / Math.max(400, ws[ws.length - 1].end - ws[0].start))
+            : (lane.d < 0 ? 0.9 : 0.1);
+          const maxShift = Math.max(0, totalW - rib.total * 0.72);
+          const driftX = (0.5 - lineProg) * (rib.total * 0.16) + (activeWi >= 0 ? (totalW * 0.5 - activeCenter) * (maxShift > 0 ? 0.65 : 0.18) : 0);
+          const startS = rib.total * 0.5 - totalW * 0.5 + driftX;
+
+          for (const c of charList) {
+            const s = startS + c.posX;
+            if (s < -20 || s > rib.total + 20) continue;
+            const edgeFade = clamp01(Math.min(s, rib.total - s) / (cw * 0.12));
+            const pt = lookupArc(rib, s);
+            const isHot = lane.d === 0 && c.wi === activeWi;
+            const charAlpha = lane.opa * edgeFade * (lane.d === 0 && activeWi >= 0 ? (c.wi <= activeWi ? 1 : 0.48) : 1);
+            if (charAlpha < 0.02) continue;
+
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(pt.ang);
+            ctx.fillStyle = getWordCol(env, c.seq, charAlpha);
+            if (isHot && !lowFx) {
+              ctx.shadowColor = cols.glow;
+              ctx.shadowBlur = 16 * dpr;
+              ctx.scale(1.12, 1.12);
+            }
+            ctx.fillText(c.chStr, 0, 0);
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+      },
+    };
+  };
+
+  // ======================================================================
   // Native design (these keep their own colours)
   // ======================================================================
 
   const NAMES = ['Maya Chen', 'Leo Park', 'Ava Torres', 'Noah Kim', 'Zoe Alvarez', 'Ethan Cole', 'Mia Rossi', 'Luca Bennett', 'Ivy Nakamura', 'Omar Haddad'];
   const HUES = ['#ff6b6b', '#ffa94d', '#51cf66', '#339af0', '#845ef7', '#f06595', '#20c997', '#fcc419'];
-  const nativeSize = (S, lo, hi, k) => Math.max(lo, Math.min(hi, S.fontSize * k));
+  const nativeSize = (S, lo, hi, k) => Math.max(lo, Math.min(Math.max(hi, 68), S.fontSize * k));
   const theme = (root, S) => { const d = S.nativeTheme !== 'light'; if (root.classList.contains('dark') !== d) root.classList.toggle('dark', d); };
 
   // Messages: a bubble for every line, filling all the way to the top with realistic 1-3 message bursts
@@ -1326,5 +1890,5 @@
   };
 
   window.SC = SC;
-  window.SceneKit = { lineWords, iconFor, hash, rng };
+  window.SceneKit = { lineWords, lineWordOffset, iconFor, hash, rng };
 })();

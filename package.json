@@ -33,6 +33,7 @@
       "settings-preload.js",
       "overlay.html",
       "renderer.js",
+      "effects.js",
       "scenes.js",
       "settings.html",
       "settings.js",

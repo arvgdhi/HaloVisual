@@ -1,6 +1,6 @@
 # Halo
 
-Free Windows desktop overlay: a music-reactive edge glow, synced lyrics in 21 styles, and a spinning record with the album cover as its label.
+Free Windows desktop overlay: volumetric music-reactive edge glow & weather, synced lyrics in 24 styles, spinning records, a laser show, and a genre-reactive Blob Pet.
 
 Works with anything in the Windows media controls (Spotify app, Spotify web in Chrome/Edge, Apple Music, Media Player).
 <img width="2878" height="1799" alt="Screenshot 2026-11-24 201501" src="https://github.com/user-attachments/assets/8c3a4c30-7907-438b-9db9-c2fede447ada" />
@@ -23,17 +23,18 @@ The settings window opens alongside the desktop overlay when you launch Halo, an
 
 ## Settings window
 
-- **Styles**: a gallery of every lyric style, in four groups.
-  - Lyric lines: Classic, Pop, Rise, Typewriter, Wave, Beat pulse, Blur focus, Spotlight.
-  - Kinetic type: Ship, Fisheye, Visual, Fisheye Visual.
-  - Motion scenes: Code, Code Visual, Branches, Web, Constellation.
+- **Styles & Vibes**: one-click curated Vibe Presets (plus custom saved vibes), category filters, and a gallery of 24 lyric styles in four groups.
+  - Lyric lines: Simple (clean Spotify-style line shifts, no blur or word reveals), Classic, Pop, Rise, Typewriter, Wave (music-reactive ripple speed & height), Beat pulse, Blur focus, Spotlight.
+  - Kinetic type: Words on a Wall (clean 3D poster wall with zero word overlap), Fisheye, Visual, Fisheye Visual.
+  - Motion scenes: Code, Code Visual, Branches, Web, Constellation, Disc Orbit (half spinning disc docked to the left or right edge with lyrics curving outside its rim), Ribbons (lyrics gliding across flowing music-reactive silk ribbons).
   - Native design (keep their own colours): Messages, Payments, Map, Notifications.
-- **Lyrics**: any installed font (scrollable picker, each name shown in its own font), bold, size, left / centre / right alignment, colour, lines before and after the current one (Spotify-style, with optional blur), box width and height, timing offset.
-- **Glow**: shape, thickness, spread, colour source (album art, rainbow, presets, your own two colours), which screens get it.
-- **Record**: six styles (Classic Vinyl, Picture Disc, Neon Acrylic, Holographic CD, Turntable Deck, Album Sleeve), show, size, rotation.
-- **Layout**: edit on screen, lyric rotation, reset positions, layer (behind or above apps), fade-after-pause seconds (0 = never), only react to music (ignores Shorts, Reels and other browser videos).
+- **Lyrics & Color**: any installed font, bold, expanded sizes (up to 400 px), effect & motion intensity multiplier, alignment, multi-color word themes (1, 2, 3, or 4 cycling colors with presets + Custom editor at the end), hue shift & auto-cycle hue, up to 16 lines before/after, expanded box dimensions (up to 5000 × 3000 px), timing offset.
+- **Screen Glow**: redesigned volumetric optical glows (Corner glow, Halo rim, Music ripple, Plasma silk, Northern curtains, Prism equalizer, Beat shockwave, Stardust drift, Floating frame), interactive mini-monitor 8-zone corner/edge picker (e.g. Bottom only, Top + Left, 4 corners), expanded thickness & spread, colour source, per-monitor selection.
+- **Companion**: 6 spinning record styles (Classic Vinyl, Picture Disc, Neon Acrylic, Holographic CD, Turntable Deck, Album Sleeve) plus 5 animated visualizers (Laser Show, genre-reactive Blob Pet, Plasma Core, Radial Spectrum, Retro Cassette), expanded sizes (up to 2200 px).
+- **Weather**: Midnight Rain, Thunderstorm (with branching lightning bolts), Snowfall, Sakura Petals, Embers & Fireflies, Shooting Stars — with intensity, wind, music reactivity, and palette tinting.
+- **Layout**: edit on screen, lyric rotation, reset positions, layer (behind or above apps), track-change glass card, fade-after-pause seconds (0 = never), only react to music (ignores Shorts, Reels and other browser videos).
 - **Performance**: quick presets (High quality, Balanced, Low-end / Eco), automatic pausing in fullscreen or behind maximized windows, battery eco/pause mode, frame rate limit, glow resolution scaling, Lite mode (reduced effects), and audio-capture toggle.
-- **General**: start with Windows (installed build only), start minimized to tray, SHA-256 verified GitHub updates, online lyrics & cover art privacy toggle, shortcuts, quit.
+- **General**: start with Windows (installed build only), start minimized to tray, SHA-256 verified GitHub updates, online lyrics & cover art privacy toggle, shortcuts (`Ctrl+Alt+L` edit, `Ctrl+Alt+P` pause/resume, `Ctrl+Alt+Q` quit), quit.
 
 When you turn on **Edit on screen** (`Ctrl+Alt+L`) while nothing is playing, your screen shows a sample song so you can preview each style and position the overlay. (It sits on the desktop layer, so set Layout > Layer to "Above apps", or use Edit on screen, if windows are covering it.)
 

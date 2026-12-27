@@ -118,6 +118,12 @@ while ($true) {
                 $title = [string]$props.Title
                 $artist = [string]$props.Artist
                 $album = [string]$props.AlbumTitle
+                $genreStr = ''
+                try {
+                    if ($props.Genres -and $props.Genres.Count -gt 0) {
+                        $genreStr = ($props.Genres | Where-Object { $_ }) -join ', '
+                    }
+                } catch { }
                 $key = "$appId|$artist|$title"
                 $playing = ($pb.PlaybackStatus.ToString() -eq 'Playing')
                 if ($playing) { $anyPlaying = $true }
@@ -146,6 +152,7 @@ while ($true) {
                     title    = $title
                     artist   = $artist
                     album    = $album
+                    genre    = $genreStr
                     app      = $appId
                     type     = $typeStr
                     playing  = $playing

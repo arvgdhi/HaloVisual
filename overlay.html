@@ -2,14 +2,21 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; script-src 'self'">
 <style>
+  @font-face { font-family: 'Google Sans'; src: url('fonts/GoogleSans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; font-display: swap; }
   :root {
     --c1: #7c5cff; --c2: #ff4fa3; --glow: rgba(124, 92, 255, .5);
     --ly-on: #fff; --ly-off: rgba(255, 255, 255, .38);
   }
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #weather { z-index: 1; }
+  #glow { z-index: 2; }
+  #player { z-index: 3; }
+  #lyrics { z-index: 4; }
+  #toast { z-index: 6; }
+  #pill { z-index: 8; }
 
   /* ---------- lyric box ---------- */
   #lyrics {
@@ -33,17 +40,19 @@
   .ln.empty { padding: .2em 0; }
   .ln.vis { visibility: visible; transition: opacity .4s, transform .4s, filter .4s, visibility 0s; }
   .ln .in { transform-origin: var(--origin) 60%; }
-  .word { display: inline-block; margin: 0 .14em; color: var(--ly-on); }
+  .word { display: inline-block; margin: 0 .14em; color: var(--w-on, var(--ly-on)); }
   .ln:first-child .word:first-child { margin-left: 0; }
   .ln.cur.grad .word {
     --p: 0;
-    background-image: linear-gradient(90deg, var(--ly-on) calc(var(--p) * 110% - 10%), var(--ly-off) calc(var(--p) * 110%));
+    background-image: linear-gradient(90deg, var(--w-on, var(--ly-on)) calc(var(--p) * 110% - 10%), var(--w-off, var(--ly-off)) calc(var(--p) * 110%));
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .ln.cur.kin .word { color: var(--ly-off); transform-origin: 50% 80%; will-change: transform, opacity; }
-  .ln.cur.kin .word.sung { color: var(--ly-on); }
-  .ch { display: inline-block; white-space: pre; }
-  .ln .big { font-size: 3.4em; line-height: 1.05; min-height: 1.05em; color: var(--ly-on); transform-origin: var(--origin) 60%; white-space: nowrap; }
+  .ln.cur.kin .word { color: var(--w-off, var(--ly-off)); transform-origin: 50% 80%; will-change: transform, opacity; }
+  .ln.cur.kin .word.sung { color: var(--w-on, var(--ly-on)); }
+  .ln.cur.simple .word { color: var(--w-on, var(--ly-on)); }
+  .ln.simple-ln { transition: opacity .34s ease, transform .38s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .34s; }
+  .ln.simple-ln.vis { transition: opacity .34s ease, transform .38s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+  .ln .big { font-size: 3.4em; line-height: 1.05; min-height: 1.05em; color: var(--w-on, var(--ly-on)); transform-origin: var(--origin) 60%; white-space: nowrap; }
   .ln .small { font-size: 1em; margin-top: .3em; }
   #track.sp .ln { font-size: .55em; }
   #track.sp .ln.cur { font-size: .55em; }
@@ -142,6 +151,37 @@
   #player[data-disc="sleeve"] #record { width: 78%; height: 78%; top: 11%; left: 22%; right: auto; bottom: auto; }
   #player[data-disc="sleeve"].playing #record { left: 34%; }
   #player[data-disc="sleeve"] #arm { display: none; }
+  #comp-canvas { display: none; position: absolute; inset: -18%; width: 136%; height: 136%; pointer-events: none; }
+  #player[data-mode="canvas"] #plinth,
+  #player[data-mode="canvas"] #record,
+  #player[data-mode="canvas"] #sleeve,
+  #player[data-mode="canvas"] #arm { display: none !important; }
+  #player[data-mode="canvas"] #comp-canvas { display: block; }
+  body.edit #player[data-mode="canvas"] { border-radius: 24px; }
+
+  /* ---------- track-change glass toast ---------- */
+  #toast {
+    position: fixed; top: 28px; right: 28px; max-width: 340px; min-width: 220px;
+    display: flex; align-items: center; gap: 12px; padding: 10px 15px 10px 10px;
+    border-radius: 18px; pointer-events: none;
+    background: rgba(10, 12, 20, .82);
+    backdrop-filter: blur(22px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .12), 0 0 36px color-mix(in srgb, var(--c1) 26%, transparent);
+    color: #fff; font-family: 'Google Sans', 'Segoe UI', system-ui, sans-serif;
+    opacity: 0; transform: translate3d(28px, 0, 0) scale(.96);
+    transition: opacity .35s cubic-bezier(.22, 1, .36, 1), transform .42s cubic-bezier(.22, 1, .36, 1);
+  }
+  #toast.show { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  #toast-art {
+    width: 48px; height: 48px; border-radius: 12px; flex: none;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    background-size: cover; background-position: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .14);
+  }
+  #toast-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  #toast-tag { font-size: 10.5px; font-weight: 600; color: var(--c1); letter-spacing: .04em; text-transform: uppercase; }
+  #toast-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #toast-sub { font-size: 12px; color: rgba(255, 255, 255, .68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* ---------- layout edit mode: click-through except these ---------- */
   #handles, #tag { display: none; }
@@ -161,27 +201,57 @@
     background: rgba(18, 18, 24, .92); color: #fff; font: 600 12px 'Segoe UI', sans-serif; white-space: nowrap; pointer-events: none;
   }
   #pill {
-    display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%); padding: 8px 10px 8px 18px; gap: 16px;
-    align-items: center; border-radius: 999px; background: rgba(16, 16, 22, .94); color: #fff;
-    font: 600 13px 'Segoe UI', sans-serif; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); pointer-events: auto; white-space: nowrap;
+    display: none; position: fixed; top: 18px; left: 50%; transform: translateX(-50%); padding: 8px 10px 8px 18px; gap: 16px;
+    align-items: center; border-radius: 999px;
+    background: rgba(11, 13, 22, .88); backdrop-filter: blur(20px); color: #fff;
+    font: 600 13px 'Google Sans', 'Segoe UI', sans-serif;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .12), 0 0 28px color-mix(in srgb, var(--c1) 24%, transparent);
+    pointer-events: auto; white-space: nowrap;
   }
   body.edit.bar #pill { display: flex; }
-  #pill span { font-weight: 500; opacity: .85; }
+  #pill span { font-weight: 500; opacity: .86; }
   #done {
-    border: 0; border-radius: 999px; padding: 8px 20px; font: 700 13px 'Segoe UI', sans-serif;
+    border: 0; border-radius: 999px; padding: 8px 20px; font: 700 13px 'Google Sans', 'Segoe UI', sans-serif;
     background: linear-gradient(90deg, var(--c1), var(--c2)); color: #fff; cursor: pointer;
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--c1) 38%, transparent);
   }
 
   /* ======================================================================
      scene styles
      ====================================================================== */
   .scene-root { position: absolute; inset: 0; }
+  .ch { display: inline-block; white-space: pre; }
 
-  /* ship */
-  .sc-ship { perspective: 900px; perspective-origin: 50% 50%; font-weight: 800; }
+  /* ship (Words on a Wall) — normal-flow flex track so words never collide */
+  .sc-ship {
+    perspective: 1100px; perspective-origin: 50% 48%; font-weight: 800; overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
+    mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
+  }
   .sc-ship .wall { position: absolute; inset: 0; transform-style: preserve-3d; }
-  .sc-ship .row { position: absolute; left: 6%; top: 50%; width: 88%; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; transform-style: preserve-3d; line-height: 1.15; text-align: center; }
-  .sc-ship .w { display: inline-block; color: var(--ly-on); text-shadow: 0 0 .6em var(--glow); }
+  .sc-ship .wall-track {
+    position: absolute; left: 5%; width: 90%; top: 0;
+    display: flex; flex-direction: column; align-items: stretch; gap: .62em;
+    transform-style: preserve-3d; will-change: transform;
+  }
+  .sc-ship .row {
+    width: 100%; display: flex; flex-wrap: wrap; justify-content: var(--ship-just, center);
+    align-items: center; gap: .24em .42em; transform-style: preserve-3d;
+    line-height: 1.24; text-align: var(--align); transition: opacity .35s ease;
+  }
+  .sc-ship .w {
+    display: inline-block; padding: .05em .22em; border-radius: .24em;
+    background: rgba(12, 14, 24, .24); color: var(--w-on, var(--ly-on));
+    text-shadow: 0 2px 16px var(--glow); will-change: transform, opacity;
+  }
+  .sc-ship .row.cur .w.hot {
+    background: rgba(255, 255, 255, .11);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .3);
+  }
+
+  /* half-disc orbit & flowing ribbons */
+  .sc-halfdisc, .sc-ribbons { overflow: hidden; }
+  .sc-halfdisc canvas, .sc-ribbons canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 
   /* fisheye */
   .sc-fish { overflow: hidden; }
@@ -378,9 +448,11 @@
 </style>
 </head>
 <body>
+<canvas id="weather"></canvas>
 <canvas id="glow"></canvas>
 
-<div id="player" data-disc="vinyl">
+<div id="player" data-disc="vinyl" data-mode="disc">
+  <canvas id="comp-canvas"></canvas>
   <div id="plinth"><div id="strobe"></div></div>
   <div id="record">
     <div id="artfull"></div>
@@ -407,8 +479,18 @@
   <div id="tag"></div>
 </div>
 
+<div id="toast">
+  <div id="toast-art"></div>
+  <div id="toast-meta">
+    <div id="toast-tag">Now playing</div>
+    <b id="toast-title"></b>
+    <span id="toast-sub"></span>
+  </div>
+</div>
+
 <div id="pill"><span>Drag to move, drag the squares to resize, scroll for text size, Alt+scroll to rotate</span><button id="done">Done</button></div>
 
+<script src="effects.js"></script>
 <script src="scenes.js"></script>
 <script src="renderer.js"></script>
 </body>

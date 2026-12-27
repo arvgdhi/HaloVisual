@@ -1,25 +1,52 @@
 const canvas = document.getElementById('glow');
 const ctx = canvas.getContext('2d');
+const weatherCanvas = document.getElementById('weather');
+const compCanvas = document.getElementById('comp-canvas');
+const toastEl = document.getElementById('toast');
+const toastArtEl = document.getElementById('toast-art');
+const toastTitleEl = document.getElementById('toast-title');
+const toastSubEl = document.getElementById('toast-sub');
+const toastTagEl = document.getElementById('toast-tag');
 const $ = (id) => document.getElementById(id);
 const lyricsEl = $('lyrics'), stageEl = $('stage'), trackEl = $('track'), sceneEl = $('scene');
 const handlesEl = $('handles'), tagEl = $('tag');
 const playerEl = $('player'), recordEl = $('record'), labelEl = $('label'), artfullEl = $('artfull'), sleeveArtEl = $('sleeve-art'), armEl = $('armg');
 const root = document.documentElement;
-const SK = window.SceneKit, SC = window.SC;
+const SK = window.SceneKit, SC = window.SC, FX = window.HaloEffects;
 
 let S = {
-  glow: true, lyrics: true, idleGlow: true, thickness: 6, glowSize: 1, useAlbum: true, rainbow: false,
+  glow: true, lyrics: true, idleGlow: true, thickness: 6, glowSize: 1, effectScale: 1, useAlbum: true, rainbow: false,
   primary: '#7c5cff', secondary: '#ff4fa3', offsetMs: 0, fontSize: 34, font: 'Segoe UI', bold: true,
-  lyricStyle: 'classic', lyricAlign: 'center', nativeTheme: 'dark', lyricColor: 'white', shape: 'classic',
+  lyricStyle: 'classic', lyricAlign: 'center', nativeTheme: 'dark', lyricColor: 'white',
+  lyricTheme: 'white', lyricCustomCount: 3, lyricCustomColors: ['#ff6bb5', '#4fe3ff', '#ffe14f', '#a98bff'],
+  lyricHueShift: 0, lyricHueCycle: false, lyricHueSpeed: 1,
+  halfDiscSide: 'left', shape: 'corners',
+  cornerZones: ['tl', 'tr', 'br', 'bl'], glowEdges: ['top', 'right', 'bottom', 'left'],
   lyricW: 760, lyricH: 170, pastLines: 0, futureLines: 1, lineBlur: false, fadeSec: 10, musicOnly: true,
   audioReactive: true, paused: false, pauseReason: null,
   perf: { fpsCap: 60, glowQuality: 'medium', reducedEffects: false, ecoActive: false },
-  showDisc: true, discStyle: 'vinyl', discSize: 200, lyricRot: 0, discRot: 0,
+  showDisc: true, discStyle: 'vinyl', petMood: 'auto', discSize: 200, lyricRot: 0, discRot: 0,
+  weather: 'off', weatherIntensity: 1, weatherWind: 0.25, weatherAudio: true, weatherTint: true,
+  trackToast: true,
   lyricPos: { x: innerWidth / 2, y: innerHeight * 0.84 }, discPos: { x: innerWidth * 0.11, y: innerHeight * 0.76 },
   origin: { x: 0, y: 0 }, virt: { x: 0, y: 0, w: innerWidth, h: innerHeight },
   here: { glow: true, primary: true, audioOwner: true, multiScreen: false }, editMode: false, preview: false,
 };
 const DEFAULT_S = S;
+const CANVAS_COMP_SET = new Set(FX ? FX.CANVAS_COMPANIONS : ['laser', 'pet', 'orb', 'waveform', 'cassette']);
+const THEME_COLORS = {
+  white: ['#ffffff'],
+  album: ['album1'],
+  'album-duo': ['album1', 'album2'],
+  'cyber-duo': ['#00f5d4', '#ff2a85'],
+  'ember-duo': ['#ff4d4d', '#ffd166'],
+  'sunset-trio': ['#ff5e7e', '#ff9f1c', '#ffe66d'],
+  'aurora-trio': ['#4ade80', '#38bdf8', '#c084fc'],
+  'ocean-trio': ['#00bbf9', '#00f5d4', '#9b5de5'],
+  'candy-quad': ['#ff7eb3', '#7afcff', '#feff9c', '#c490ff'],
+  'synth-quad': ['#ff2a6d', '#05d9e8', '#f9c80e', '#d1f7ff'],
+  'prism-quad': ['#ff595e', '#ffca3a', '#8ac926', '#38bdf8'],
+};
 const perfCfg = () => S.perf || { fpsCap: 60, glowQuality: 'medium', reducedEffects: false, ecoActive: false };
 const isLowFx = () => !!perfCfg().reducedEffects;
 let media = { none: true };
@@ -28,12 +55,18 @@ let lines = null;
 let albumColors = null;
 let lastArtB64 = null;
 let lastExtractedB64 = null;
+let currentArtImg = null;
 let lastActive = performance.now();
 let vis = 1;
 let initialized = false, hasSettings = false;
 let curGlowScale = 0.5, canvasCleared = false;
 let rafId = 0, fpsTimerId = 0, loopActive = false, sleepAudioTimer = null;
 let lastFrameAt = 0, lastRenderedAt = 0, accentTick = 0;
+let hueCycleDeg = 0, wavePhase = 0, lastPaletteSig = '';
+let lastToastKey = null, toastHideTimer = null;
+let bassLevel = 0;
+// Rolling 4s spectral mood fallback when genre metadata is missing
+let specMood = 'pop', specCand = 'pop', specCandAt = 0, specLowAvg = 0, specMidAvg = 0, specHighAvg = 0;
 
 // ---------- IPC ----------
 halo.on('settings', (s) => {
@@ -51,9 +84,14 @@ halo.on('settings', (s) => {
 halo.on('live-pos', (d) => { if (d && d.key && d.pos) { S[d.key] = d.pos; applyLayout(); } });
 halo.on('live-box', (d) => { if (d) { S.lyricW = d.w; S.lyricH = d.h; applyLayout(); wakeLoop(); } });
 halo.on('media', (m) => {
+  const prevKey = media && !media.none ? media.key : null;
   media = m;
   recvAt = performance.now();
   if (media.playing) lastActive = recvAt;
+  if (media && !media.none && media.playing && media.key && media.key !== prevKey && media.key !== lastToastKey) {
+    lastToastKey = media.key;
+    maybeShowToast();
+  }
   if (!S.paused && !(media.none && vis === 0 && !S.editMode)) wakeLoop();
 });
 halo.on('lyrics', (l) => {
@@ -67,15 +105,32 @@ halo.on('art', (b64) => {
   labelEl.style.backgroundImage = url;
   artfullEl.style.backgroundImage = url;
   sleeveArtEl.style.backgroundImage = url;
+  if (toastArtEl) toastArtEl.style.backgroundImage = url;
   if (!safeB64) {
+    currentArtImg = null;
     albumColors = null;
     lastExtractedB64 = null;
     applyLayout();
-  } else if (S.useAlbum || S.lyricColor === 'album') {
-    extractColors(safeB64);
+  } else {
+    const img = new Image();
+    img.onload = () => { if (lastArtB64 === safeB64) currentArtImg = img; };
+    img.src = `data:image/jpeg;base64,${safeB64}`;
+    if (S.useAlbum || S.lyricColor === 'album' || S.lyricTheme === 'album' || S.lyricTheme === 'album-duo') {
+      extractColors(safeB64);
+    }
   }
   if (!S.paused && safeB64) wakeLoop();
 });
+
+function maybeShowToast() {
+  if (!toastEl || !S.trackToast || !S.here.primary || !media || media.none || !media.title) return;
+  toastTitleEl.textContent = media.title;
+  toastSubEl.textContent = [media.artist, media.album].filter(Boolean).join(' · ') || 'Halo';
+  toastTagEl.textContent = media.genre ? `Now playing · ${media.genre}` : 'Now playing';
+  toastEl.classList.add('show');
+  clearTimeout(toastHideTimer);
+  toastHideTimer = setTimeout(() => { toastEl.classList.remove('show'); }, 4500);
+}
 halo.on('audio-frame', (d) => {
   if (!d || S.here.audioOwner) return;
   remoteRaw = Number(d.raw) || 0;
@@ -116,13 +171,55 @@ function targetColors(now) {
   if (S.useAlbum && albumColors) return [albumColors.p, albumColors.s];
   return [hexToRgb(S.primary), hexToRgb(S.secondary)];
 }
+function shiftRgbHue(col, deg) {
+  if (!deg) return col;
+  let [h, s, v] = rgbToHsv(col[0], col[1], col[2]);
+  if (s < 0.04) s = 0.52; // allow hue shift to visibly tint pure white lyrics
+  h = ((h + deg / 360) % 1 + 1) % 1;
+  return hsvToRgb(h, s, Math.max(v, 0.85));
+}
+function activeLyricPalette() {
+  const totalShift = ((S.lyricHueShift || 0) + (S.lyricHueCycle ? hueCycleDeg : 0)) % 360;
+  let raw = null;
+  if (S.lyricTheme === 'custom') {
+    const cnt = clampN(S.lyricCustomCount | 0 || 3, 1, 4);
+    const list = Array.isArray(S.lyricCustomColors) ? S.lyricCustomColors : ['#ff6bb5', '#4fe3ff', '#ffe14f', '#a98bff'];
+    raw = list.slice(0, cnt).map((hex) => (/^#[0-9a-f]{6}$/i.test(hex || '') ? hexToRgb(hex) : [255, 255, 255]));
+  } else {
+    const spec = THEME_COLORS[S.lyricTheme];
+    if (spec) {
+      raw = spec.map((token) => {
+        if (token === 'album1') return albumColors ? albumColors.p : hexToRgb(S.primary);
+        if (token === 'album2') return albumColors ? albumColors.s : hexToRgb(S.secondary);
+        return hexToRgb(token);
+      });
+    } else if (S.lyricColor === 'album') {
+      raw = [albumColors ? albumColors.p : [255, 255, 255]];
+    } else if (/^#[0-9a-f]{6}$/i.test(S.lyricColor || '')) {
+      raw = [hexToRgb(S.lyricColor)];
+    } else {
+      raw = [[255, 255, 255]];
+    }
+  }
+  return raw.map((c) => shiftRgbHue(c, totalShift));
+}
+let cachedPal = [[255, 255, 255]];
+function refreshLyricPalette() {
+  cachedPal = activeLyricPalette();
+  lastPaletteSig = cachedPal.map((c) => `${c[0] | 0},${c[1] | 0},${c[2] | 0}`).join(';');
+}
+function wordColorCss(seqIdx, alpha = 1) {
+  const pal = cachedPal.length ? cachedPal : [[255, 255, 255]];
+  const c = pal[((seqIdx % pal.length) + pal.length) % pal.length];
+  return rgb(c, alpha);
+}
 function lyricRgb() {
-  if (S.lyricColor === 'album') return albumColors ? albumColors.p : [255, 255, 255];
-  if (/^#[0-9a-f]{6}$/i.test(S.lyricColor)) return hexToRgb(S.lyricColor);
-  return [255, 255, 255];
+  if (!cachedPal.length) refreshLyricPalette();
+  return cachedPal[0] || [255, 255, 255];
 }
 const curCssColors = { c1: '#7c5cff', c2: '#ff4fa3', on: '#ffffff', off: 'rgba(255,255,255,0.38)', glow: 'rgba(124,92,255,0.55)' };
 function setAccent() {
+  refreshLyricPalette();
   const [p, s] = targetColors(performance.now());
   const c1 = rgb(p), c2 = rgb(s), glow = rgb(p, 0.55);
   const onRgb = lyricRgb();
@@ -172,12 +269,13 @@ function applyLayout() {
   playerEl.style.setProperty('--d', S.discSize + 'px');
   playerEl.style.setProperty('--rot', (S.discRot || 0) + 'deg');
   playerEl.dataset.disc = S.discStyle || 'vinyl';
+  playerEl.dataset.mode = CANVAS_COMP_SET.has(S.discStyle) ? 'canvas' : 'disc';
   document.body.classList.toggle('edit', !!S.editMode);
   document.body.classList.toggle('bar', !!(S.editMode && S.here.primary));
   document.body.classList.toggle('low-fx', isLowFx());
   tagEl.textContent = `Lyrics · ${Math.round(S.lyricW)} × ${Math.round(S.lyricH)}`;
   if (S.editMode !== lastEdit) { lastEdit = S.editMode; ignoring = true; drag = null; rs = null; }
-  if ((S.useAlbum || S.lyricColor === 'album') && lastArtB64 && lastExtractedB64 !== lastArtB64) {
+  if ((S.useAlbum || S.lyricColor === 'album' || S.lyricTheme === 'album' || S.lyricTheme === 'album-duo') && lastArtB64 && lastExtractedB64 !== lastArtB64) {
     extractColors(lastArtB64);
   }
   if (typeof glowScale === 'function' && glowScale() !== curGlowScale) resize();
@@ -252,8 +350,8 @@ addEventListener('mousemove', (e) => {
     const dx = e.clientX + O.x - rs.x0, dy = e.clientY + O.y - rs.y0;
     const c = Math.cos(rs.rot), s = Math.sin(rs.rot);
     const du = dx * c + dy * s, dv = -dx * s + dy * c;
-    if (rs.hx) S.lyricW = Math.round(clampN(rs.w0 + 2 * rs.hx * du, 120, 3000));
-    if (rs.hy) S.lyricH = Math.round(clampN(rs.h0 + 2 * rs.hy * dv, 40, 1500));
+    if (rs.hx) S.lyricW = Math.round(clampN(rs.w0 + 2 * rs.hx * du, 80, 5000));
+    if (rs.hy) S.lyricH = Math.round(clampN(rs.h0 + 2 * rs.hy * dv, 30, 3000));
     applyLayout();
     if (now - lastLive > 30) { lastLive = now; halo.send('live-box', { w: S.lyricW, h: S.lyricH }); }
     return;
@@ -287,8 +385,8 @@ function wheelHandler(sizeKey, rotKey, lo, hi, step, el) {
     }
   }, { passive: true });
 }
-wheelHandler('fontSize', 'lyricRot', 12, 240, 3, lyricsEl);
-wheelHandler('discSize', 'discRot', 60, 1000, 12, playerEl);
+wheelHandler('fontSize', 'lyricRot', 8, 400, 3, lyricsEl);
+wheelHandler('discSize', 'discRot', 32, 2200, 16, playerEl);
 
 // ---------- audio (system loopback) ----------
 const RETRY_DELAYS = [1500, 3000, 5000, 10000, 15000, 30000];
@@ -489,7 +587,13 @@ if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
 }
 
 function wantsBands() {
-  return S.shape === 'liquid' || S.shape === 'bars' || S.shape === 'aurora' || S.here.multiScreen;
+  return (
+    S.shape === 'liquid' || S.shape === 'bars' || S.shape === 'aurora' || S.shape === 'ripple' ||
+    S.shape === 'pulse' || S.shape === 'nebula' ||
+    CANVAS_COMP_SET.has(S.discStyle) ||
+    S.lyricStyle === 'ribbons' || S.lyricStyle === 'halfDisc' ||
+    S.here.multiScreen
+  );
 }
 
 function readEnergy(dt) {
@@ -781,7 +885,7 @@ function drawCorners(now) {
 }
 function drawGlow(now, raw, dt) {
   if (!S.glow || !S.here.glow || vis === 0) {
-    if (!S.glow || !S.here.glow) level = 0;
+    if (!S.glow || !S.here.glow) { level = 0; bassLevel = 0; }
     if (!canvasCleared) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -800,29 +904,61 @@ function drawGlow(now, raw, dt) {
   level = Math.max(energy, level * Math.pow(0.88, dt * 60));
   if (level < 0.001 && energy === 0) level = 0;
 
+  // Compute smoothed low-band energy for ripple/shockwave/pet beats
+  let bRaw = 0;
+  for (let i = 0; i < 6; i++) bRaw += bands[i] || 0;
+  bRaw = bRaw / 6;
+  if (S.editMode && media.none) bRaw = Math.max(bRaw, 0.35 * Math.pow(Math.max(0, Math.sin(now / 260)), 4));
+  bassLevel = Math.max(bRaw, bassLevel * Math.pow(0.84, dt * 60));
+
   const [tp, ts] = targetColors(now);
   const cLerp = 1 - Math.exp(-dt * 3.7);
   for (let i = 0; i < 3; i++) { curP[i] = lerp(curP[i], tp[i], cLerp); curS[i] = lerp(curS[i], ts[i], cLerp); }
   const lowFx = isLowFx();
   ctx.save();
-  switch (S.shape) {
-    case 'rounded': drawClassic(now, true, sc, lowFx); break;
-    case 'liquid': drawLiquid(now, sc, lowFx); break;
-    case 'bars': drawBars(now, sc, lowFx); break;
-    case 'aurora': drawAurora(now, sc, lowFx); break;
-    case 'corners': drawCorners(now); break;
-    default: drawClassic(now, false, sc, lowFx);
+  if (FX && typeof FX.drawGlowShape === 'function') {
+    FX.drawGlowShape(ctx, innerWidth, innerHeight, {
+      S, now, dt, level, bass: bassLevel, curP, curS, vis,
+      bands, NB, fxScale: S.effectScale || 1, lowFx, sc,
+    });
+  } else {
+    drawClassic(now, S.shape === 'rounded', sc, lowFx);
   }
   ctx.restore();
   ctx.globalAlpha = 1;
 }
 
-// ---------- record player ----------
+function updateSpectralMood(now, dt) {
+  if (S.petMood && S.petMood !== 'auto') return S.petMood;
+  if (media && !media.none && media.genre && media.genreMood) return media.genreMood;
+  let low = 0, mid = 0, high = 0;
+  for (let i = 0; i < 8; i++) low += bands[i] || 0;
+  for (let i = 14; i < 34; i++) mid += bands[i] || 0;
+  for (let i = 40; i < 60; i++) high += bands[i] || 0;
+  low /= 8; mid /= 20; high /= 20;
+  const k = 1 - Math.exp(-dt * 0.45);
+  specLowAvg = lerp(specLowAvg, low, k);
+  specMidAvg = lerp(specMidAvg, mid, k);
+  specHighAvg = lerp(specHighAvg, high, k);
+  const total = specLowAvg + specMidAvg + specHighAvg;
+  let cand = 'pop';
+  if (total < 0.28) cand = 'chill';
+  else if (specHighAvg > specMidAvg * 0.78 && specLowAvg > 0.35) cand = 'electronic';
+  else if (specLowAvg > specMidAvg * 1.18 && specHighAvg < 0.32) cand = 'hiphop';
+  else if (specMidAvg > 0.44 && total > 0.95) cand = 'rock';
+  if (cand !== specCand) { specCand = cand; specCandAt = now; }
+  else if (now - specCandAt > 3000) specMood = cand;
+  return specMood;
+}
+
+// ---------- companion / record player ----------
 let ang = 0, spin = 0, armA = -50, lastT = performance.now();
 let lastPlayerOpa = -1, lastPlayerVis = null, lastRecRot = '', lastArmRot = '', lastDiscPlaying = null;
 function updateDisc(now, dt) {
   lastT = now;
-  const show = S.showDisc && (!media.none || S.editMode);
+  const isCanvasMode = CANVAS_COMP_SET.has(S.discStyle);
+  const hideForHalfDisc = S.lyricStyle === 'halfDisc' && S.lyrics && !isCanvasMode && !S.editMode;
+  const show = S.showDisc && !hideForHalfDisc && (!media.none || S.editMode);
   const opa = show ? vis : 0;
   const visible = opa > 0;
   if (opa !== lastPlayerOpa) { lastPlayerOpa = opa; playerEl.style.opacity = opa; }
@@ -833,6 +969,20 @@ function updateDisc(now, dt) {
   }
   const playing = !!media.playing;
   if (playing !== lastDiscPlaying) { lastDiscPlaying = playing; playerEl.classList.toggle('playing', playing); }
+
+  if (isCanvasMode && FX && typeof FX.updateCompanion === 'function') {
+    const mood = updateSpectralMood(now, dt);
+    const dur = media && media.durMs > 0 ? media.durMs : 180000;
+    const pos = media && !media.none ? position() : (now % dur);
+    FX.updateCompanion(compCanvas, {
+      S, now, dt, level, bass: bassLevel, curP, curS, vis,
+      bands, NB, fxScale: S.effectScale || 1, lowFx: isLowFx(),
+      artImg: currentArtImg, mood, playing, demo: S.editMode && media.none,
+      trackProgress: clamp01(pos / dur),
+    });
+    return false;
+  }
+
   const targetSpin = playing ? 200 : 0;
   spin += (targetSpin - spin) * Math.min(1, dt * 2.2);
   if (!playing && spin < 0.05) spin = 0;
@@ -875,7 +1025,26 @@ let placed = false, lastRange = [0, -1], lastLayoutSig = '';
 
 function fillPlain(rec) {
   rec.inn.textContent = '';
-  for (const w of rec.words) { const s = document.createElement('span'); s.className = 'word'; s.textContent = w.text; rec.inn.appendChild(s); }
+  const base = rec.wordBase || 0;
+  rec.words.forEach((w, k) => {
+    const s = document.createElement('span');
+    s.className = 'word';
+    s.textContent = w.text;
+    s.style.setProperty('--w-on', wordColorCss(base + k, 1));
+    s.style.setProperty('--w-off', wordColorCss(base + k, 0.36));
+    rec.inn.appendChild(s);
+  });
+}
+function recolorListWords() {
+  for (const r of lineEls) {
+    if (!r || r.empty) continue;
+    const base = r.wordBase || 0;
+    const spans = r.inn.querySelectorAll('.word');
+    spans.forEach((sp, k) => {
+      sp.style.setProperty('--w-on', wordColorCss(base + k, 1));
+      sp.style.setProperty('--w-off', wordColorCss(base + k, 0.36));
+    });
+  }
 }
 function buildList(L) {
   trackEl.textContent = '';
@@ -883,13 +1052,16 @@ function buildList(L) {
   activeIdx = -2; activeWords = []; big = null; placed = false;
   cachedTrackTargetY = 0; lastTrackTransform = ''; lastBigTransform = ''; lastBeatTransform = '';
   lastRange = [0, -1]; lastLayoutSig = '';
+  let runningWords = 0;
   L.forEach((line, i) => {
     const el = document.createElement('div');
     el.className = 'ln' + (line.text ? '' : ' empty');
     const inn = document.createElement('div');
     inn.className = 'in';
     el.appendChild(inn);
-    const rec = { el, inn, empty: !line.text, words: SK.lineWords(L, i) };
+    const words = SK.lineWords(L, i);
+    const rec = { el, inn, empty: !line.text, words, wordBase: runningWords };
+    runningWords += words.length;
     if (!rec.empty) fillPlain(rec);
     trackEl.appendChild(el);
     lineEls.push(rec);
@@ -898,7 +1070,7 @@ function buildList(L) {
 }
 function deactivate() {
   const r = lineEls[activeIdx];
-  if (r) { r.el.classList.remove('cur', 'kin', 'grad'); r.inn.style.transform = ''; if (!r.empty) fillPlain(r); }
+  if (r) { r.el.classList.remove('cur', 'kin', 'grad', 'simple'); r.inn.style.transform = ''; if (!r.empty) fillPlain(r); }
   activeWords = []; big = null; bigIdx = -2; lastBigTransform = ''; lastBeatTransform = '';
 }
 function activate(idx, style) {
@@ -906,7 +1078,8 @@ function activate(idx, style) {
   activeIdx = idx; activeStyle = style;
   const r = lineEls[idx];
   if (!r || r.empty) return;
-  r.el.classList.add('cur', KIN.has(style) ? 'kin' : 'grad');
+  const modeCls = style === 'simple' ? 'simple' : (KIN.has(style) ? 'kin' : 'grad');
+  r.el.classList.add('cur', modeCls);
   r.inn.textContent = '';
   let host = r.inn;
   if (style === 'spotlight') {
@@ -914,17 +1087,21 @@ function activate(idx, style) {
     host = document.createElement('div'); host.className = 'small';
     r.inn.appendChild(big); r.inn.appendChild(host);
   }
-  for (const w of r.words) {
+  const base = r.wordBase || 0;
+  r.words.forEach((w, k) => {
+    const seq = base + k;
     const span = document.createElement('span');
     span.className = 'word';
+    span.style.setProperty('--w-on', wordColorCss(seq, 1));
+    span.style.setProperty('--w-off', wordColorCss(seq, 0.36));
     let chars = null;
     if (style === 'typewriter' || style === 'wave') {
       chars = [];
       for (const ch of w.text) { const c = document.createElement('span'); c.className = 'ch'; c.textContent = ch; span.appendChild(c); chars.push(c); }
     } else span.textContent = w.text;
     host.appendChild(span);
-    activeWords.push({ el: span, chars, start: w.start, end: w.end, gi: w.gi, p: -1, last: '', s: null, n: -1 });
-  }
+    activeWords.push({ el: span, chars, seq, start: w.start, end: w.end, gi: w.gi, p: -1, last: '', s: null, n: -1 });
+  });
 }
 function markSung(w, on) { if (w.s !== on) { w.s = on; w.el.classList.toggle('sung', on); } }
 function setW(w, transform, opacity, filter) {
@@ -934,22 +1111,25 @@ function setW(w, transform, opacity, filter) {
   w.el.style.transform = transform; w.el.style.opacity = opacity; w.el.style.filter = filter;
 }
 function animateWord(w, pos, now, style) {
+  if (style === 'simple') return;
   const t = pos - w.start;
   const dur = Math.max(1, w.end - w.start);
+  const fx = S.effectScale || 1;
   switch (style) {
     case 'pop': {
       const e = t < 0 ? 0 : easeOutBack(clamp01(t / 320));
-      setW(w, `scale(${(0.3 + 0.7 * e).toFixed(3)})`, t < 0 ? 0 : clamp01(t / 140).toFixed(2), 'none');
+      const amt = Math.min(0.95, 0.7 * Math.min(2.2, fx));
+      setW(w, `scale(${(1 - amt + amt * e).toFixed(3)})`, t < 0 ? 0 : clamp01(t / 140).toFixed(2), 'none');
       markSung(w, t >= 0); break;
     }
     case 'rise': {
       const e = t < 0 ? 0 : easeOutCubic(clamp01(t / 360));
-      setW(w, `translateY(${((1 - e) * 0.75).toFixed(3)}em) rotate(${((1 - e) * 7).toFixed(2)}deg)`, e.toFixed(2), 'none');
+      setW(w, `translateY(${((1 - e) * 0.75 * Math.min(2.5, fx)).toFixed(3)}em) rotate(${((1 - e) * 7 * Math.min(2.5, fx)).toFixed(2)}deg)`, e.toFixed(2), 'none');
       markSung(w, t >= 0); break;
     }
     case 'blur': {
       const e = t < 0 ? 0 : easeOutCubic(clamp01(t / 450));
-      setW(w, `scale(${(1.12 - 0.12 * e).toFixed(3)})`, (0.18 + 0.82 * e).toFixed(2), `blur(${((1 - e) * 14).toFixed(1)}px)`);
+      setW(w, `scale(${(1 + 0.12 * Math.min(2.5, fx) * (1 - e)).toFixed(3)})`, (0.18 + 0.82 * e).toFixed(2), `blur(${((1 - e) * 14 * Math.min(2, fx)).toFixed(1)}px)`);
       markSung(w, t >= 0); break;
     }
     case 'typewriter': {
@@ -959,8 +1139,11 @@ function animateWord(w, pos, now, style) {
       markSung(w, t >= 0); break;
     }
     case 'wave': {
-      const amp = t >= 0 ? 0.16 : 0.05;
-      for (let i = 0; i < w.chars.length; i++) w.chars[i].style.transform = `translateY(${(Math.sin(now / 230 + (w.gi + i) * 0.6) * amp).toFixed(3)}em)`;
+      const musicE = Math.max(level, lastRaw);
+      const amp = (t >= 0 ? (0.09 + musicE * 0.34) : (0.03 + musicE * 0.09)) * Math.min(3.5, fx);
+      for (let i = 0; i < w.chars.length; i++) {
+        w.chars[i].style.transform = `translateY(${(Math.sin(wavePhase + (w.gi + i) * 0.62) * amp).toFixed(3)}em)`;
+      }
       markSung(w, t >= 0); break;
     }
     default: {
@@ -971,10 +1154,12 @@ function animateWord(w, pos, now, style) {
 }
 function layoutLines(idx) {
   const past = S.pastLines | 0, fut = S.futureLines | 0;
+  const isSimple = S.lyricStyle === 'simple';
   const a = Math.max(0, Math.min(lastRange[0], idx - past - 1)), b = Math.min(lineEls.length - 1, Math.max(lastRange[1], idx + fut + 1));
   for (let i = a; i <= b; i++) {
     const r = lineEls[i];
     if (!r) continue;
+    r.el.classList.toggle('simple-ln', isSimple);
     const d = i - idx;
     const inside = d < 0 ? -d <= past : d <= fut;
     if (!inside || r.empty) {
@@ -984,8 +1169,8 @@ function layoutLines(idx) {
     r.el.classList.add('vis');
     const k = Math.abs(d);
     r.el.style.opacity = OPA[Math.min(k, OPA.length - 1)];
-    r.el.style.transform = d === 0 ? 'none' : 'scale(.86)';
-    r.el.style.filter = S.lineBlur && d !== 0 ? `blur(${(k * 1.3).toFixed(1)}px)` : 'none';
+    r.el.style.transform = d === 0 ? 'none' : (isSimple ? 'scale(.94)' : 'scale(.86)');
+    r.el.style.filter = (!isSimple && S.lineBlur && d !== 0) ? `blur(${(k * 1.3).toFixed(1)}px)` : 'none';
   }
   lastRange = [Math.max(0, idx - past - 1), Math.min(lineEls.length - 1, idx + fut + 1)];
 }
@@ -994,13 +1179,18 @@ let dtLast = performance.now();
 function updateList(L, pos, now, idx, style, demo, dt) {
   const rebuilt = L !== listL;
   if (rebuilt) buildList(L);
+  if (style === 'wave') {
+    const musicE = Math.max(level, lastRaw);
+    wavePhase += dt * (3.0 + musicE * 13.0);
+  }
   trackEl.classList.toggle('sp', style === 'spotlight');
   stageEl.classList.toggle('fade', (S.pastLines | 0) + (S.futureLines | 0) > 0);
-  const sig = [idx, style, S.pastLines, S.futureLines, S.lineBlur, S.lyricH, S.lyricW, S.fontSize, S.font, S.bold, S.lyricAlign].join('|');
+  const sig = [idx, style, S.pastLines, S.futureLines, S.lineBlur, S.lyricH, S.lyricW, S.fontSize, S.font, S.bold, S.lyricAlign, lastPaletteSig].join('|');
   if (idx !== activeIdx || style !== activeStyle) activate(idx, style);
   const layoutChanged = rebuilt || sig !== lastLayoutSig;
   if (layoutChanged) {
     lastLayoutSig = sig;
+    recolorListWords();
     layoutLines(idx);
     const cur = idx >= 0 ? lineEls[idx] : lineEls[0];
     if (cur) {
@@ -1013,20 +1203,25 @@ function updateList(L, pos, now, idx, style, demo, dt) {
 
   for (const w of activeWords) animateWord(w, pos, now, style);
   const rec = lineEls[activeIdx];
+  const fx = S.effectScale || 1;
   if (style === 'spotlight' && big) {
     let ai = -1;
     for (let i = 0; i < activeWords.length; i++) if (pos >= activeWords[i].start) ai = i;
-    if (ai !== bigIdx) { bigIdx = ai; big.textContent = ai >= 0 ? activeWords[ai].el.textContent : ''; }
+    if (ai !== bigIdx) {
+      bigIdx = ai;
+      big.textContent = ai >= 0 ? activeWords[ai].el.textContent : '';
+      if (ai >= 0) big.style.setProperty('--w-on', wordColorCss(activeWords[ai].seq, 1));
+    }
     if (ai >= 0) {
-      const btf = `scale(${(1 + 0.4 * Math.exp(-(pos - activeWords[ai].start) / 170)).toFixed(3)})`;
+      const btf = `scale(${(1 + 0.4 * Math.min(2.2, fx) * Math.exp(-(pos - activeWords[ai].start) / 170)).toFixed(3)})`;
       if (btf !== lastBigTransform) { lastBigTransform = btf; big.style.transform = btf; }
     }
   }
   if (style === 'beat' && rec && !rec.empty) {
     let e = Math.max(level, lastRaw);
     if (demo) e = Math.max(e, 0.55 * Math.pow(Math.max(0, Math.sin(now / 230)), 6));
-    const jitter = e > 0.75 ? (Math.random() - 0.5) * 1.4 : 0;
-    const bt = `scale(${(1 + e * 0.2).toFixed(3)}) rotate(${jitter.toFixed(2)}deg)`;
+    const jitter = e > 0.7 ? (Math.random() - 0.5) * 1.6 * Math.min(2.5, fx) : 0;
+    const bt = `scale(${(1 + e * 0.22 * Math.min(3.5, fx)).toFixed(3)}) rotate(${jitter.toFixed(2)}deg)`;
     if (bt !== lastBeatTransform) { lastBeatTransform = bt; rec.inn.style.transform = bt; }
   }
   // keep the current line in the middle of the box without forcing reflow every frame
@@ -1035,7 +1230,7 @@ function updateList(L, pos, now, idx, style, demo, dt) {
   if (cur) {
     const target = cachedTrackTargetY;
     if (!placed) { trackY = target; placed = true; }
-    else trackY += (target - trackY) * (1 - Math.exp(-dt * 9));
+    else trackY += (target - trackY) * (1 - Math.exp(-dt * (style === 'simple' ? 11 : 9)));
     if (Math.abs(target - trackY) < 0.25) trackY = target;
     else trackSettled = false;
     const tf = `translateY(${trackY.toFixed(1)}px)`;
@@ -1060,6 +1255,9 @@ function ensureScene(L, style, demo) {
     S: () => S, W: () => S.lyricW, H: () => S.lyricH,
     media: () => media, level: () => level,
     colors: () => curCssColors, perf: perfCfg,
+    wordColor: wordColorCss,
+    paletteSig: () => lastPaletteSig,
+    artImg: () => currentArtImg,
   };
   scene = SC[style](sceneEl, env);
   stageEl.classList.toggle('isScene', NATIVE.has(style));
@@ -1151,6 +1349,12 @@ function enterPaused() {
   }
   if (lastPlayerOpa !== 0) { lastPlayerOpa = 0; playerEl.style.opacity = 0; }
   if (lastPlayerVis !== false) { lastPlayerVis = false; playerEl.style.visibility = 'hidden'; }
+  if (weatherCanvas && (weatherCanvas.width !== 1 || weatherCanvas.height !== 1)) {
+    weatherCanvas.width = 1;
+    weatherCanvas.height = 1;
+    weatherCanvas.style.display = 'none';
+  }
+  if (toastEl) toastEl.classList.remove('show');
   setLyricsVis(0, false);
 }
 function exitPaused() {
@@ -1254,15 +1458,25 @@ function frame(now) {
     }
   }
   lastRaw = raw;
+  if (S.lyricHueCycle) {
+    hueCycleDeg = (hueCycleDeg + dt * 36 * (S.lyricHueSpeed || 1)) % 360;
+    refreshLyricPalette();
+  }
   updateVis(now, raw, dt);
+  if (FX && typeof FX.updateWeather === 'function') {
+    FX.updateWeather(weatherCanvas, {
+      S, now, dt, level, bass: bassLevel, curP, curS, vis, lowFx: isLowFx(),
+    });
+  }
   drawGlow(now, raw, dt);
   const discSettled = updateDisc(now, dt);
   const trackSettled = updateLyrics(now, dt);
   if (S.rainbow && vis > 0 && now - accentTick > 400) { accentTick = now; setAccent(); }
 
+  const weatherActive = S.weather && S.weather !== 'off' && S.here.glow && vis > 0;
   const fullyStatic = !media.playing && !S.editMode && vis === 1 &&
     (!S.glow || !S.here.glow || !S.idleGlow) &&
-    !S.rainbow && discSettled && level < 0.003 && trackSettled;
+    !S.rainbow && !S.lyricHueCycle && !weatherActive && discSettled && level < 0.003 && trackSettled;
 
   if (S.paused || (vis === 0 && !S.editMode) || fullyStatic) {
     sleepLoop();

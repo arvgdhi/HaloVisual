@@ -322,13 +322,13 @@ function pickBestLyricMatch(track, list) {
   return best;
 }
 
-function pickBestItunesArt(track, results) {
+function pickBestItunesMeta(track, results) {
   if (!track || !track.title || !track.artist || !Array.isArray(results)) return null;
   const durMs = Number(track.durMs) || 0;
   let best = null;
   let bestDelta = Infinity;
   for (const r of results) {
-    if (!r || !r.artworkUrl100) continue;
+    if (!r || (!r.artworkUrl100 && !r.primaryGenreName)) continue;
     if (!titlesMatch(track.title, r.trackName)) continue;
     if (!artistsMatch(track.artist, r.artistName)) continue;
     const candSec = Number(r.trackTimeMillis) > 0 ? Number(r.trackTimeMillis) / 1000 : 0;
@@ -336,11 +336,46 @@ function pickBestItunesArt(track, results) {
     if (delta !== null && delta > 25) continue;
     const scoreDelta = delta === null ? 999 : delta;
     if (!best || scoreDelta < bestDelta) {
-      best = r.artworkUrl100;
+      best = {
+        artworkUrl100: r.artworkUrl100 || null,
+        genre: r.primaryGenreName ? String(r.primaryGenreName).trim() : '',
+      };
       bestDelta = scoreDelta;
     }
   }
   return best;
+}
+
+function pickBestItunesArt(track, results) {
+  const meta = pickBestItunesMeta(track, results);
+  return meta ? meta.artworkUrl100 : null;
+}
+
+const GENRE_RULES = [
+  ['electronic', /\b(?:electronic|edm|dance|house|techno|trance|dubstep|drum\s*(?:and|&|n)\s*bass|dnb|phonk|synth|synthwave|electro|cyber|hardstyle|club|hyperpop|garage|jungle|breakbeat)\b/i],
+  ['rock', /\b(?:rock|metal|punk|grunge|alternative|hardcore|emo|shoegaze|indie\s*rock|post[- ]punk|nu[- ]metal|thrash|doom)\b/i],
+  ['hiphop', /\b(?:hip[- ]?hop|rap|trap|drill|r&b|rnb|soul|funk|afrobeats?|reggaeton|grime|boom\s*bap)\b/i],
+  ['chill', /\b(?:classical|jazz|lo[- ]?fi|ambient|acoustic|chill|chillwave|piano|instrumental|folk|singer\s*\/?\s*songwriter|sleep|meditation|bossa|blues|downtempo|new\s*age)\b/i],
+];
+
+const MOOD_LABELS = {
+  electronic: 'Electronic',
+  rock: 'Rock',
+  hiphop: 'Hip-Hop',
+  chill: 'Chill',
+  pop: 'Pop',
+};
+
+function classifyGenre(rawGenre, title = '', artist = '') {
+  const raw = String(rawGenre || '').trim();
+  const hay = `${raw} ${title || ''} ${artist || ''}`.trim();
+  for (const [mood, re] of GENRE_RULES) {
+    if (raw && re.test(raw)) return { mood, label: raw };
+  }
+  for (const [mood, re] of GENRE_RULES) {
+    if (hay && re.test(hay)) return { mood, label: raw || MOOD_LABELS[mood] };
+  }
+  return { mood: 'pop', label: raw || '' };
 }
 
 module.exports = {
@@ -353,4 +388,6 @@ module.exports = {
   artistsMatch,
   pickBestLyricMatch,
   pickBestItunesArt,
+  pickBestItunesMeta,
+  classifyGenre,
 };
