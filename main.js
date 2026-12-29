@@ -31,18 +31,22 @@ const SHAPES = [
 const STYLE_DEFS = [
   { id: 'simple', group: 'Lyric lines', name: 'Simple', desc: 'Clean Spotify-style line shifts — no blur, word fills, or reveals.', rec: [760, 280] },
   { id: 'classic', group: 'Lyric lines', name: 'Classic', desc: 'Each word fills with colour as it is sung.', rec: [760, 170] },
-  { id: 'pop', group: 'Lyric lines', name: 'Pop', desc: 'Words bounce in one by one.', rec: [760, 170] },
-  { id: 'rise', group: 'Lyric lines', name: 'Rise', desc: 'Words float up and straighten.', rec: [760, 170] },
-  { id: 'typewriter', group: 'Lyric lines', name: 'Typewriter', desc: 'The line is typed out letter by letter.', rec: [760, 170] },
+  { id: 'pop', group: 'Lyric lines', name: 'Pop', desc: 'A colour sticker slaps in behind the word being sung.', rec: [760, 170] },
+  { id: 'rise', group: 'Lyric lines', name: 'Rise', desc: 'Words slide up out of an invisible slot.', rec: [760, 170] },
+  { id: 'typewriter', group: 'Lyric lines', name: 'Typewriter', desc: 'Fixed-pitch letters typed behind a block caret.', rec: [760, 170] },
   { id: 'wave', group: 'Lyric lines', name: 'Wave', desc: 'Letters ripple with speed and height driven by the music.', rec: [760, 170] },
-  { id: 'beat', group: 'Lyric lines', name: 'Beat pulse', desc: 'The whole line pulses with the music.', rec: [760, 170] },
-  { id: 'blur', group: 'Lyric lines', name: 'Blur focus', desc: 'Upcoming words start blurred and sharpen.', rec: [760, 170] },
+  { id: 'beat', group: 'Lyric lines', name: 'Beat pulse', desc: 'Poster type whose colour plates split on every beat.', rec: [760, 170] },
+  { id: 'blur', group: 'Lyric lines', name: 'Silk', desc: 'Letters come into focus where they stand, like a lens finding them.', rec: [760, 170] },
   { id: 'spotlight', group: 'Lyric lines', name: 'Spotlight', desc: 'One big word at a time, the line small underneath.', rec: [760, 240] },
 
-  { id: 'ship', group: 'Kinetic type', name: 'Words on a Wall', desc: 'Words land cleanly onto a drifting 3D poster wall.', rec: [780, 340] },
+  { id: 'ship', group: 'Kinetic type', name: 'Wall', desc: 'The song on one rising wall, each word popping up letter by letter.', rec: [780, 340] },
   { id: 'fisheye', group: 'Kinetic type', name: 'Fisheye', desc: 'Lyrics warped through a bulging spherical fisheye lens.', rec: [680, 380] },
-  { id: 'visual', group: 'Kinetic type', name: 'Visual', desc: 'A centred stack, with an icon for every word that has one.', rec: [640, 300] },
+  { id: 'visual', group: 'Kinetic type', name: 'Visual', desc: 'A centred stack built around the biggest word, with a drawn icon.', rec: [640, 300] },
   { id: 'fisheyeVisual', group: 'Kinetic type', name: 'Fisheye Visual', desc: 'Fisheye lens, with icons beside the words that have one.', rec: [680, 380] },
+
+  { id: 'butter', group: 'Kinetic type', name: 'Butter', desc: 'Short phrases glide in and out, with icons and a passing light.', rec: [820, 200] },
+  { id: 'slot', group: 'Kinetic type', name: 'Slot Machine', desc: 'Three words at a time, dropped in like reels beside a changing icon.', rec: [640, 260] },
+  { id: 'magnetic', group: 'Motion scenes', name: 'Magnetic', desc: 'A turning record of dots that snaps into the words.', rec: [760, 340] },
 
   { id: 'code', group: 'Motion scenes', name: 'Code', desc: 'The lyric typed out as code, under a blinking red cursor.', rec: [720, 250] },
   { id: 'codeVisual', group: 'Motion scenes', name: 'Code Visual', desc: 'Code, with icons beside the words that have one.', rec: [720, 250] },
@@ -50,7 +54,7 @@ const STYLE_DEFS = [
   { id: 'web', group: 'Motion scenes', name: 'Web', desc: 'Each line spun into a spider\u2019s web, a strand for every word.', rec: [580, 440] },
   { id: 'constellation', group: 'Motion scenes', name: 'Constellation', desc: 'Each line traced as a constellation, star by star.', rec: [820, 290] },
   { id: 'halfDisc', group: 'Motion scenes', name: 'Disc Orbit', desc: 'Half a spinning disc on the screen edge with lyrics curving outside its rim.', rec: [540, 620] },
-  { id: 'ribbons', group: 'Motion scenes', name: 'Ribbons', desc: 'Lyrics glide across the screen along flowing, music-reactive silk ribbons.', rec: [920, 320] },
+  { id: 'ribbons', group: 'Motion scenes', name: 'Ribbons', desc: 'The line rides a broad silk ribbon that moves with the music.', rec: [920, 320] },
 
   { id: 'chat', group: 'Native design', name: 'Messages', desc: 'The song as a message thread, a bubble for every line.', rec: [520, 330] },
   { id: 'money', group: 'Native design', name: 'Payments', desc: 'The song as a run of payments, one for every line.', rec: [520, 310] },
@@ -1475,6 +1479,7 @@ async function loadLyrics(m) {
   }
 
   let data = null;
+  let failed = false;
   try {
     const q = new URLSearchParams({ artist_name: m.artist || '', track_name: m.title });
     if (m.durMs) q.set('duration', String(Math.round(m.durMs / 1000)));
@@ -1490,10 +1495,10 @@ async function loadLyrics(m) {
       const list = await fetchJson(`https://lrclib.net/api/search?${new URLSearchParams({ q: `${m.artist} ${term}` })}`);
       data = mediaFilter.pickBestLyricMatch(m, list);
     }
-  } catch (e) { console.log('[lyrics] lookup failed:', e.message); }
+  } catch (e) { failed = true; console.log('[lyrics] lookup failed:', e.message); }
   if (token !== lyricToken) return; // track changed meanwhile
   const parsed = data && data.syncedLyrics ? parseLrc(data.syncedLyrics) : null;
-  cacheSet(lyricsCache, cacheKey, parsed);
+  if (!failed) cacheSet(lyricsCache, cacheKey, parsed); // a network error is not "no lyrics"
   lastLyrics = { lines: parsed };
   console.log('[lyrics]', lastLyrics.lines ? `${lastLyrics.lines.length} lines` : 'none found', '-', m.artist, '-', m.title);
   broadcast('lyrics', lastLyrics);
@@ -1515,7 +1520,9 @@ async function fetchItunesMeta(m, token, wantArt = true) {
     if (!m.title || !m.artist || !canQueryExternalApis(m)) return;
     const sz = settings.discSize <= 260 ? '300x300bb' : '600x600bb';
     const cacheKey = `${m.artist.toLowerCase()}|${m.title.toLowerCase()}|${sz}`;
-    if (artCache.has(cacheKey)) {
+    const hit = artCache.get(cacheKey);
+    // a genre-only lookup stores no picture; don't let it block a later cover request
+    if (artCache.has(cacheKey) && !(wantArt && hit && !hit.b64)) {
       const cached = artCache.get(cacheKey);
       if (cached && token === artToken) {
         if (cached.genre && !lastGenre) {
@@ -1532,7 +1539,8 @@ async function fetchItunesMeta(m, token, wantArt = true) {
     }
     const clean = mediaFilter.cleanTitle(m.title) || m.title;
     const r = await fetchJson(`https://itunes.apple.com/search?${new URLSearchParams({ term: `${m.artist} ${clean}`, entity: 'song', limit: '5' })}`);
-    const meta = mediaFilter.pickBestItunesMeta(m, r && r.results);
+    if (!r) return; // HTTP error: try again next time
+    const meta = mediaFilter.pickBestItunesMeta(m, r.results);
     if (!meta) { cacheSet(artCache, cacheKey, null); console.log('[art] fallback found nothing'); return; }
     let b64 = null;
     if (wantArt && meta.artworkUrl100 && !lastArt) {

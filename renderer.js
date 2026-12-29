@@ -2,6 +2,7 @@ const canvas = document.getElementById('glow');
 const ctx = canvas.getContext('2d');
 const weatherCanvas = document.getElementById('weather');
 const compCanvas = document.getElementById('comp-canvas');
+const stageCanvas = document.getElementById('stage-fx');
 const toastEl = document.getElementById('toast');
 const toastArtEl = document.getElementById('toast-art');
 const toastTitleEl = document.getElementById('toast-title');
@@ -732,179 +733,15 @@ let curP = hexToRgb('#7c5cff');
 let curS = hexToRgb('#ff4fa3');
 let level = 0;
 
-function eachEdge(fn) {
-  const w = innerWidth, h = innerHeight;
-  const E = [[0, 0, 0, w], [w, 0, Math.PI / 2, h], [w, h, Math.PI, w], [0, h, -Math.PI / 2, h]];
-  E.forEach(([x, y, r, len], i) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); fn(len, i); ctx.restore(); });
-}
-function edgeGrad(len) {
-  const g = ctx.createLinearGradient(0, 0, len, 0);
-  g.addColorStop(0, rgb(curP)); g.addColorStop(0.5, rgb(curS)); g.addColorStop(1, rgb(curP));
-  return g;
-}
-const bandAt = (t) => bands[Math.min(NB - 1, Math.floor(Math.abs(2 * t - 1) * NB))];
-
-function drawClassic(now, rounded, sc, lowFx) {
-  const w = innerWidth, h = innerHeight;
-  const a = now / 5000, cx = w / 2, cy = h / 2, r = Math.hypot(w, h) / 2;
-  const g = ctx.createLinearGradient(cx - Math.cos(a) * r, cy - Math.sin(a) * r, cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-  g.addColorStop(0, rgb(curP)); g.addColorStop(0.5, rgb(curS)); g.addColorStop(1, rgb(curP));
-  const lw = S.thickness * (1 + level * 1.2);
-  const baseAlpha = (0.45 + level * 0.55) * vis;
-  ctx.strokeStyle = g;
-  if (lowFx) {
-    ctx.shadowBlur = 0;
-    const haloW = lw + (14 + level * 32) * S.glowSize;
-    ctx.lineWidth = haloW;
-    ctx.globalAlpha = baseAlpha * 0.28;
-    if (rounded) {
-      const inset = haloW / 2 + 4;
-      ctx.beginPath();
-      ctx.roundRect(inset, inset, w - inset * 2, h - inset * 2, 38);
-      ctx.stroke();
-    } else ctx.strokeRect(0, 0, w, h);
-    ctx.lineWidth = lw;
-    ctx.globalAlpha = baseAlpha;
-    if (rounded) {
-      const inset = lw / 2 + 6;
-      ctx.beginPath();
-      ctx.roundRect(inset, inset, w - inset * 2, h - inset * 2, 38);
-      ctx.stroke();
-    } else ctx.strokeRect(0, 0, w, h);
-    return;
-  }
-  ctx.lineWidth = lw;
-  ctx.shadowColor = rgb(curP);
-  ctx.shadowBlur = (25 + level * 70) * S.glowSize * sc;
-  ctx.globalAlpha = baseAlpha;
-  for (let i = 0; i < 2; i++) {
-    if (rounded) {
-      const inset = lw / 2 + 6;
-      ctx.beginPath();
-      ctx.roundRect(inset, inset, w - inset * 2, h - inset * 2, 38);
-      ctx.stroke();
-    } else ctx.strokeRect(0, 0, w, h);
-  }
-}
-function waveHeight(t, time, seed) {
-  const amp = 130 * S.glowSize;
-  const body = 0.55 * bandAt(t) + 0.45 * level * (0.6 + 0.4 * Math.sin(t * 5 + time + seed));
-  const wob = 7 * Math.sin(t * 13 + time * 1.7 + seed) + 5 * Math.sin(t * 29 - time * 2.3 + seed * 1.7);
-  return Math.max(2, S.thickness * 2.2 + amp * body + wob);
-}
-function drawLiquid(now, sc, lowFx) {
-  const time = now / 1000;
-  const layers = lowFx ? 1 : 2;
-  eachEdge((len, i) => {
-    ctx.shadowColor = rgb(curP);
-    ctx.shadowBlur = lowFx ? 0 : 22 * S.glowSize * sc;
-    ctx.fillStyle = edgeGrad(len);
-    const step = Math.max(lowFx ? 20 : 12, len / (lowFx ? 48 : 80));
-    for (let layer = 0; layer < layers; layer++) {
-      const k = layer ? 0.7 : 1;
-      ctx.globalAlpha = (layer ? 0.45 : 0.85) * vis * (0.65 + 0.35 * level);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      let px = 0, py = waveHeight(0, time + layer * 1.3, i + layer * 3) * k;
-      ctx.lineTo(0, py);
-      for (let x = step; x <= len + step; x += step) {
-        const cx = Math.min(x, len);
-        const y = waveHeight(cx / len, time + layer * 1.3, i + layer * 3) * k;
-        ctx.quadraticCurveTo(px, py, (px + cx) / 2, (py + y) / 2);
-        px = cx; py = y;
-      }
-      ctx.lineTo(len, py); ctx.lineTo(len, 0); ctx.closePath(); ctx.fill();
-    }
-  });
-}
-function drawBars(now, sc, lowFx) {
-  ctx.shadowColor = rgb(curP);
-  ctx.shadowBlur = lowFx ? 0 : 12 * S.glowSize * sc;
-  ctx.globalAlpha = (0.55 + level * 0.45) * vis;
-  eachEdge((len) => {
-    const n = len > 1500 ? (lowFx ? 56 : 72) : (lowFx ? 42 : 56);
-    const slot = len / n, bw = Math.max(3, slot * 0.62);
-    ctx.fillStyle = edgeGrad(len);
-    ctx.beginPath();
-    for (let b = 0; b < n; b++) {
-      const t = (b + 0.5) / n;
-      const v = bands[Math.min(NB - 1, Math.floor(t * NB * 0.85))];
-      const hgt = S.thickness * 1.2 + v * (70 + 90 * S.glowSize) + 3 * Math.sin(now / 400 + b);
-      ctx.roundRect(b * slot + (slot - bw) / 2, 0, bw, hgt, bw / 2);
-    }
-    ctx.fill();
-  });
-}
-function drawAurora(now, sc, lowFx) {
-  const time = now / 1000;
-  ctx.globalCompositeOperation = 'lighter';
-  const depth = (80 + level * 190) * S.glowSize + S.thickness * 3;
-  const gp = ctx.createLinearGradient(0, 0, 0, depth);
-  gp.addColorStop(0, rgb(curP, 0.55)); gp.addColorStop(1, rgb(curP, 0));
-  const gs = ctx.createLinearGradient(0, 0, 0, depth);
-  gs.addColorStop(0, rgb(curS, 0.55)); gs.addColorStop(1, rgb(curS, 0));
-  const layers = lowFx ? 2 : 3;
-  ctx.globalAlpha = (0.5 + level * 0.4) * vis;
-  eachEdge((len, i) => {
-    const step = Math.max(lowFx ? 26 : 16, len / (lowFx ? 40 : 75));
-    for (let layer = 0; layer < layers; layer++) {
-      ctx.fillStyle = layer % 2 ? gs : gp;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      for (let x = 0; x <= len; x += step) {
-        const t = x / len;
-        const swell = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (5 + layer * 2) + time * (0.55 + 0.25 * layer) + layer * 2 + i));
-        ctx.lineTo(x, depth * swell * (0.75 + 0.5 * bandAt(t)));
-      }
-      if (len % step !== 0) {
-        const swell = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin((5 + layer * 2) + time * (0.55 + 0.25 * layer) + layer * 2 + i));
-        ctx.lineTo(len, depth * swell * (0.75 + 0.5 * bandAt(1)));
-      }
-      ctx.lineTo(len, 0); ctx.closePath(); ctx.fill();
-    }
-  });
-  ctx.globalCompositeOperation = 'source-over';
-}
-function drawCorners(now) {
-  const w = innerWidth, h = innerHeight;
-  const R = (220 + level * 420) * S.glowSize + S.thickness * 6;
-  const corners = [[0, 0, curP], [w, 0, curS], [w, h, curP], [0, h, curS]];
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = (0.5 + level * 0.5) * vis;
-  corners.forEach(([x, y, col], i) => {
-    const pulse = 0.75 + 0.25 * Math.sin(now / 700 + i * 1.6);
-    const rad = R * pulse;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-    g.addColorStop(0, rgb(col, 0.85)); g.addColorStop(0.45, rgb(col, 0.3)); g.addColorStop(1, rgb(col, 0));
-    ctx.fillStyle = g;
-    const rx = Math.max(0, x - rad), ry = Math.max(0, y - rad);
-    const rw = Math.min(w, x + rad) - rx, rh = Math.min(h, y + rad) - ry;
-    if (rw > 0 && rh > 0) ctx.fillRect(rx, ry, rw, rh);
-  });
-  ctx.globalCompositeOperation = 'source-over';
-}
-function drawGlow(now, raw, dt) {
-  if (!S.glow || !S.here.glow || vis === 0) {
-    if (!S.glow || !S.here.glow) { level = 0; bassLevel = 0; }
-    if (!canvasCleared) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      canvasCleared = true;
-    }
-    return;
-  }
-  canvasCleared = false;
-  const sc = curGlowScale;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(sc, 0, 0, sc, 0, 0);
-
+// Music level, bass and accent colours drive the glow, companions and weather alike,
+// so they update every frame even when the edge glow itself is switched off.
+function updateMusicState(now, raw, dt) {
   let energy = (!S.musicOnly || media.playing) ? raw : 0;
   if (energy < 0.03 && S.idleGlow) energy = 0.12 + 0.05 * Math.sin(now / 900);
   level = Math.max(energy, level * Math.pow(0.88, dt * 60));
   if (level < 0.001 && energy === 0) level = 0;
 
-  // Compute smoothed low-band energy for ripple/shockwave/pet beats
+  // smoothed low-band energy for beats
   let bRaw = 0;
   for (let i = 0; i < 6; i++) bRaw += bands[i] || 0;
   bRaw = bRaw / 6;
@@ -914,16 +751,27 @@ function drawGlow(now, raw, dt) {
   const [tp, ts] = targetColors(now);
   const cLerp = 1 - Math.exp(-dt * 3.7);
   for (let i = 0; i < 3; i++) { curP[i] = lerp(curP[i], tp[i], cLerp); curS[i] = lerp(curS[i], ts[i], cLerp); }
-  const lowFx = isLowFx();
+}
+
+function clearGlow() {
+  if (canvasCleared) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvasCleared = true;
+}
+
+function drawGlow(now, dt) {
+  if (!S.glow || !S.here.glow || vis === 0) { clearGlow(); return; }
+  canvasCleared = false;
+  const sc = curGlowScale;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(sc, 0, 0, sc, 0, 0);
   ctx.save();
-  if (FX && typeof FX.drawGlowShape === 'function') {
-    FX.drawGlowShape(ctx, innerWidth, innerHeight, {
-      S, now, dt, level, bass: bassLevel, curP, curS, vis,
-      bands, NB, fxScale: S.effectScale || 1, lowFx, sc,
-    });
-  } else {
-    drawClassic(now, S.shape === 'rounded', sc, lowFx);
-  }
+  FX.drawGlowShape(ctx, innerWidth, innerHeight, {
+    S, now, dt, level, bass: bassLevel, curP, curS, vis,
+    bands, NB, fxScale: S.effectScale || 1, lowFx: isLowFx(), sc,
+  });
   ctx.restore();
   ctx.globalAlpha = 1;
 }
@@ -965,6 +813,7 @@ function updateDisc(now, dt) {
   if (visible !== lastPlayerVis) { lastPlayerVis = visible; playerEl.style.visibility = visible ? '' : 'hidden'; }
   if (!show || !visible) {
     if (!show) { spin = 0; armA = -50; }
+    FX.clearStage(stageCanvas);
     return true;
   }
   const playing = !!media.playing;
@@ -974,7 +823,9 @@ function updateDisc(now, dt) {
     const mood = updateSpectralMood(now, dt);
     const dur = media && media.durMs > 0 ? media.durMs : 180000;
     const pos = media && !media.none ? position() : (now % dur);
-    FX.updateCompanion(compCanvas, {
+    FX.updateCompanion(compCanvas, stageCanvas, {
+      x: S.discPos.x - S.origin.x, y: S.discPos.y - S.origin.y,
+      title: media.title, artist: media.artist,
       S, now, dt, level, bass: bassLevel, curP, curS, vis,
       bands, NB, fxScale: S.effectScale || 1, lowFx: isLowFx(),
       artImg: currentArtImg, mood, playing, demo: S.editMode && media.none,
@@ -982,6 +833,7 @@ function updateDisc(now, dt) {
     });
     return false;
   }
+  FX.clearStage(stageCanvas);
 
   const targetSpin = playing ? 200 : 0;
   spin += (targetSpin - spin) * Math.min(1, dt * 2.2);
@@ -1000,7 +852,8 @@ function updateDisc(now, dt) {
 // ======================================================================
 // lyrics
 // ======================================================================
-const KIN = new Set(['pop', 'rise', 'typewriter', 'wave', 'blur']);
+const KIN = new Set(['pop', 'rise', 'typewriter', 'wave', 'blur', 'beat']);
+const CHAR_STYLES = new Set(['typewriter', 'wave', 'blur']); // styles that animate single letters
 const DEMO = [
   { t: 0, text: 'Wait another minute' },
   { t: 2800, text: 'Fire in my heart tonight' },
@@ -1070,7 +923,7 @@ function buildList(L) {
 }
 function deactivate() {
   const r = lineEls[activeIdx];
-  if (r) { r.el.classList.remove('cur', 'kin', 'grad', 'simple'); r.inn.style.transform = ''; if (!r.empty) fillPlain(r); }
+  if (r) { r.el.classList.remove('cur', 'kin', 'grad', 'simple'); r.inn.style.transform = ''; r.inn.style.removeProperty('--echo'); if (!r.empty) fillPlain(r); }
   activeWords = []; big = null; bigIdx = -2; lastBigTransform = ''; lastBeatTransform = '';
 }
 function activate(idx, style) {
@@ -1094,13 +947,16 @@ function activate(idx, style) {
     span.className = 'word';
     span.style.setProperty('--w-on', wordColorCss(seq, 1));
     span.style.setProperty('--w-off', wordColorCss(seq, 0.36));
-    let chars = null;
-    if (style === 'typewriter' || style === 'wave') {
+    let chars = null, inner = null;
+    if (CHAR_STYLES.has(style)) {
       chars = [];
       for (const ch of w.text) { const c = document.createElement('span'); c.className = 'ch'; c.textContent = ch; span.appendChild(c); chars.push(c); }
+      if (style === 'wave') chars.forEach((c, i) => c.style.setProperty('--mix', Math.round((i / Math.max(1, chars.length - 1)) * 100) + '%'));
+    } else if (style === 'rise') {
+      inner = document.createElement('span'); inner.className = 'rin'; inner.textContent = w.text; span.appendChild(inner);
     } else span.textContent = w.text;
     host.appendChild(span);
-    activeWords.push({ el: span, chars, seq, start: w.start, end: w.end, gi: w.gi, p: -1, last: '', s: null, n: -1 });
+    activeWords.push({ el: span, chars, inner, seq, start: w.start, end: w.end, gi: w.gi, p: -1, last: '', s: null, n: -1 });
   });
 }
 function markSung(w, on) { if (w.s !== on) { w.s = on; w.el.classList.toggle('sung', on); } }
@@ -1117,34 +973,54 @@ function animateWord(w, pos, now, style) {
   const fx = S.effectScale || 1;
   switch (style) {
     case 'pop': {
-      const e = t < 0 ? 0 : easeOutBack(clamp01(t / 320));
-      const amt = Math.min(0.95, 0.7 * Math.min(2.2, fx));
-      setW(w, `scale(${(1 - amt + amt * e).toFixed(3)})`, t < 0 ? 0 : clamp01(t / 140).toFixed(2), 'none');
+      // a sticker slaps in behind the word being sung, then lets go
+      const live = t >= 0 && t < dur + 90;
+      w.el.classList.toggle('now', live);
+      const e = t < 0 ? 0 : easeOutBack(clamp01(t / 300));
+      const amt = Math.min(0.8, 0.35 * Math.min(2.2, fx));
+      setW(w, `scale(${(1 - amt + amt * e).toFixed(3)}) rotate(${live ? (w.seq % 2 ? 2 : -2) : 0}deg)`, t < 0 ? 0.22 : 1, 'none');
       markSung(w, t >= 0); break;
     }
     case 'rise': {
-      const e = t < 0 ? 0 : easeOutCubic(clamp01(t / 360));
-      setW(w, `translateY(${((1 - e) * 0.75 * Math.min(2.5, fx)).toFixed(3)}em) rotate(${((1 - e) * 7 * Math.min(2.5, fx)).toFixed(2)}deg)`, e.toFixed(2), 'none');
+      // words slide up out of an invisible slot
+      const e = t < 0 ? 0 : 1 - Math.pow(1 - clamp01(t / 520), 4);
+      const tf = `translateY(${((1 - e) * 115).toFixed(1)}%) rotate(${((1 - e) * 4 * Math.min(2.5, fx)).toFixed(2)}deg)`;
+      if (tf !== w.last) { w.last = tf; w.inner.style.transform = tf; }
       markSung(w, t >= 0); break;
     }
     case 'blur': {
-      const e = t < 0 ? 0 : easeOutCubic(clamp01(t / 450));
-      setW(w, `scale(${(1 + 0.12 * Math.min(2.5, fx) * (1 - e)).toFixed(3)})`, (0.18 + 0.82 * e).toFixed(2), `blur(${((1 - e) * 14 * Math.min(2, fx)).toFixed(1)}px)`);
+      // each letter comes into focus where it stands, like a lens finding it
+      const k = Math.min(2, fx);
+      for (let i = 0; i < w.chars.length; i++) {
+        const e = easeOutCubic(clamp01((t - i * 38) / 520));
+        const c = w.chars[i];
+        const f = e >= 1 ? 'none' : `blur(${((1 - e) * 0.34 * k).toFixed(3)}em)`;
+        if (c.style.filter !== f) { c.style.filter = f; c.style.opacity = (0.14 + 0.86 * e).toFixed(2); c.style.transform = e >= 1 ? '' : `scale(${(1 + (1 - e) * 0.22 * k).toFixed(3)})`; }
+      }
       markSung(w, t >= 0); break;
     }
     case 'typewriter': {
       const len = w.chars.length;
       const n = t < 0 ? 0 : Math.min(len, Math.floor(t / (dur / len)) + 1);
-      if (n !== w.n) { w.n = n; w.chars.forEach((c, i) => { c.style.opacity = i < n ? 1 : 0; }); }
+      const caret = t >= 0 && t < dur;
+      if (n !== w.n || caret !== w.caret) {
+        w.n = n; w.caret = caret;
+        w.chars.forEach((c, i) => { c.style.opacity = i < n ? 1 : 0; c.classList.toggle('caret', caret && i === n - 1); });
+      }
       markSung(w, t >= 0); break;
     }
     case 'wave': {
       const musicE = Math.max(level, lastRaw);
       const amp = (t >= 0 ? (0.09 + musicE * 0.34) : (0.03 + musicE * 0.09)) * Math.min(3.5, fx);
       for (let i = 0; i < w.chars.length; i++) {
-        w.chars[i].style.transform = `translateY(${(Math.sin(wavePhase + (w.gi + i) * 0.62) * amp).toFixed(3)}em)`;
+        const y = Math.sin(wavePhase + (w.gi + i) * 0.62);
+        w.chars[i].style.transform = `translateY(${(y * amp).toFixed(3)}em) rotate(${(Math.cos(wavePhase + (w.gi + i) * 0.62) * amp * 14).toFixed(1)}deg)`;
       }
       markSung(w, t >= 0); break;
+    }
+    case 'beat': {
+      markSung(w, t >= 0);
+      break;
     }
     default: {
       const p = clamp01(t / dur);
@@ -1183,7 +1059,7 @@ function updateList(L, pos, now, idx, style, demo, dt) {
     const musicE = Math.max(level, lastRaw);
     wavePhase += dt * (3.0 + musicE * 13.0);
   }
-  trackEl.classList.toggle('sp', style === 'spotlight');
+  if (trackEl.dataset.fx !== style) trackEl.dataset.fx = style;
   stageEl.classList.toggle('fade', (S.pastLines | 0) + (S.futureLines | 0) > 0);
   const sig = [idx, style, S.pastLines, S.futureLines, S.lineBlur, S.lyricH, S.lyricW, S.fontSize, S.font, S.bold, S.lyricAlign, lastPaletteSig].join('|');
   if (idx !== activeIdx || style !== activeStyle) activate(idx, style);
@@ -1221,8 +1097,11 @@ function updateList(L, pos, now, idx, style, demo, dt) {
     let e = Math.max(level, lastRaw);
     if (demo) e = Math.max(e, 0.55 * Math.pow(Math.max(0, Math.sin(now / 230)), 6));
     const jitter = e > 0.7 ? (Math.random() - 0.5) * 1.6 * Math.min(2.5, fx) : 0;
-    const bt = `scale(${(1 + e * 0.22 * Math.min(3.5, fx)).toFixed(3)}) rotate(${jitter.toFixed(2)}deg)`;
-    if (bt !== lastBeatTransform) { lastBeatTransform = bt; rec.inn.style.transform = bt; }
+    const bt = `scale(${(1 + e * 0.12 * Math.min(3.5, fx)).toFixed(3)}) rotate(${jitter.toFixed(2)}deg)`;
+    if (bt !== lastBeatTransform) {
+      lastBeatTransform = bt; rec.inn.style.transform = bt;
+      rec.inn.style.setProperty('--echo', (Math.min(1, e) * Math.min(2, fx)).toFixed(3));
+    }
   }
   // keep the current line in the middle of the box without forcing reflow every frame
   const cur = idx >= 0 ? lineEls[idx] : lineEls[0];
@@ -1241,7 +1120,8 @@ function updateList(L, pos, now, idx, style, demo, dt) {
 
 // ----- scene styles (scenes.js) -----
 let scene = null, sceneKey = '', sceneL = null;
-const NATIVE = new Set(['chat', 'money', 'map', 'notify', 'code', 'codeVisual']);
+// these paint outside their box, so the stage must not clip or shadow them
+const NATIVE = new Set(['chat', 'money', 'map', 'notify', 'code', 'codeVisual', 'branches', 'web', 'constellation']);
 const STATIC_SCENES = new Set(['code', 'codeVisual', 'branches', 'web', 'visual', 'chat']);
 function ensureScene(L, style, demo) {
   if (scene && sceneL === L && sceneKey === style) return;
@@ -1347,6 +1227,7 @@ function enterPaused() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvasCleared = true;
   }
+  FX.clearStage(stageCanvas);
   if (lastPlayerOpa !== 0) { lastPlayerOpa = 0; playerEl.style.opacity = 0; }
   if (lastPlayerVis !== false) { lastPlayerVis = false; playerEl.style.visibility = 'hidden'; }
   if (weatherCanvas && (weatherCanvas.width !== 1 || weatherCanvas.height !== 1)) {
@@ -1450,7 +1331,7 @@ function frame(now) {
         halo.send('audio-frame', { raw: 0, bands: relayBuf });
       }
     }
-  } else if (S.here.glow || S.lyricStyle === 'beat') {
+  } else {
     if (now - remoteAt <= 250) raw = remoteRaw;
     else {
       const idleDecay = Math.pow(0.9, dt * 60);
@@ -1468,7 +1349,8 @@ function frame(now) {
       S, now, dt, level, bass: bassLevel, curP, curS, vis, lowFx: isLowFx(),
     });
   }
-  drawGlow(now, raw, dt);
+  updateMusicState(now, raw, dt);
+  drawGlow(now, dt);
   const discSettled = updateDisc(now, dt);
   const trackSettled = updateLyrics(now, dt);
   if (S.rainbow && vis > 0 && now - accentTick > 400) { accentTick = now; setAccent(); }
