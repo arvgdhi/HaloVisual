@@ -1,5 +1,5 @@
 const {
-  app, BrowserWindow, Tray, Menu, Notification, nativeImage, screen, session, desktopCapturer, ipcMain, globalShortcut, powerMonitor,
+  app, BrowserWindow, Tray, Menu, Notification, nativeImage, screen, session, desktopCapturer, ipcMain, globalShortcut, powerMonitor, powerSaveBlocker,
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -255,7 +255,12 @@ const DEFAULTS = {
   reducedEffects: false,
   audioReactive: true,
   startMinimized: false,
+  playerStyle: 'original', // cover style of the full-screen player
+  playerKeepAwake: true,   // hold the screen on while the player is open and music plays
+  playerTour: 0,           // version of the welcome tour already seen
+  playerDisplay: null,     // display id, null = primary
 };
+const PLAYER_STYLES = ['original', 'microdots', 'codestyle', 'headliner', 'stitch'];
 let settings = { ...DEFAULTS };
 let editMode = false;
 let manualPaused = false;
@@ -369,6 +374,10 @@ let lastLyrics = { lines: null };
 function liveOverlays() { return overlays.filter((w) => !w.isDestroyed()); }
 function broadcast(channel, data) {
   for (const w of liveOverlays()) w.webContents.send(channel, data);
+  if (channel === 'media' || channel === 'art') {
+    sendPlayer({ [channel]: data });
+    if (channel === 'media') updateKeepAwake();
+  }
 }
 
 let audioRetryTimer = null;
@@ -415,6 +424,7 @@ function displayHasContent(win) {
 
 function pauseReasonFor(win) {
   if (editMode) return null;
+  if (playerDisplayId() === win.displayId) return 'player'; // the player covers this screen
   if (manualPaused) return 'manual';
   if (systemLocked) return 'locked';
   if (onBattery && settings.batteryMode === 'pause') return 'battery';
@@ -440,6 +450,7 @@ function needsAudio(win) {
 }
 function needsArt() {
   return !!(
+    playerOpen() ||
     settings.showDisc ||
     settings.useAlbum ||
     settings.lyricColor === 'album' ||
@@ -767,7 +778,7 @@ const BOOL = [
   'glow', 'lyrics', 'showDisc', 'idleGlow', 'rainbow', 'useAlbum', 'lineBlur', 'bold',
   'lyricHueCycle', 'weatherAudio', 'weatherTint', 'trackToast',
   'startWithWindows', 'musicOnly', 'autoUpdate', 'onlineLookups',
-  'pauseFullscreen', 'pauseMaximized', 'reducedEffects', 'audioReactive', 'startMinimized',
+  'pauseFullscreen', 'pauseMaximized', 'reducedEffects', 'audioReactive', 'startMinimized', 'playerKeepAwake',
 ];
 
 function sanitize(d) {
@@ -781,6 +792,8 @@ function sanitize(d) {
   }
   for (const k of BOOL) if (typeof d[k] === 'boolean') patch[k] = d[k];
   if (styleDef(d.lyricStyle)) patch.lyricStyle = d.lyricStyle;
+  if (PLAYER_STYLES.includes(d.playerStyle)) patch.playerStyle = d.playerStyle;
+  if (Number.isInteger(d.playerTour) && d.playerTour >= 0 && d.playerTour < 1000) patch.playerTour = d.playerTour;
   if (DISC_STYLES.some((s) => s.id === d.discStyle)) patch.discStyle = d.discStyle;
   if (SHAPES.some(([id]) => id === d.shape)) patch.shape = d.shape;
   if (['left', 'center', 'right'].includes(d.lyricAlign)) patch.lyricAlign = d.lyricAlign;
@@ -878,6 +891,8 @@ function commit(patch) {
     }
   }
   sendState();
+  sendPlayer({ settings: { ...settings } });
+  updateKeepAwake();
   scheduleTray();
 }
 ipcMain.on('prefs', (_e, d) => commit(sanitize(d)));
@@ -1269,6 +1284,7 @@ ipcMain.handle('hs-init', () => ({ meta: metaObj(), state: stateObj() }));
 ipcMain.on('hs-set', (_e, d) => commit(sanitize(d)));
 ipcMain.on('hs-act', (_e, name) => {
   if (name === 'toggle-edit') setEdit(!editMode);
+  else if (name === 'open-player') openPlayer();
   else if (name === 'toggle-pause') { manualPaused = !manualPaused; reconcileOverlays(false); }
   else if (name === 'reset-layout') commit({ lyricG: null, halfDiscG: null, discG: null, lyricRot: 0, discRot: 0 });
   else if (name === 'fit-box') { const r = styleDef(settings.lyricStyle).rec; commit({ lyricW: r[0], lyricH: r[1], boxAuto: true }); }
@@ -1304,6 +1320,102 @@ function loadSystemFonts() {
     } catch (e) { console.log('[fonts] could not read the font list:', e.message); }
   });
 }
+
+// ---------- full-screen player ----------
+let playerWin = null;
+let awakeId = null;
+const playerOpen = () => !!playerWin && !playerWin.isDestroyed();
+function playerScreen() {
+  return screen.getAllDisplays().find((d) => d.id === settings.playerDisplay) || screen.getPrimaryDisplay();
+}
+function playerDisplayId() {
+  if (!playerOpen() || !playerWin.isFullScreen()) return null;
+  return screen.getDisplayMatching(playerWin.getBounds()).id;
+}
+function sendPlayer(data) {
+  if (playerOpen()) playerWin.webContents.send('pl-state', data);
+}
+function updateKeepAwake() {
+  const want = playerOpen() && settings.playerKeepAwake && !!(lastMedia && lastMedia.playing);
+  if (want && awakeId === null) awakeId = powerSaveBlocker.start('prevent-display-sleep');
+  else if (!want && awakeId !== null) { powerSaveBlocker.stop(awakeId); awakeId = null; }
+}
+function playerState() {
+  return {
+    settings: { ...settings },
+    media: lastMedia || { none: true },
+    art: lastArt,
+    shapes: SHAPES,
+    displays: displayList(),
+    windowDisplay: playerOpen() ? screen.getDisplayMatching(playerWin.getBounds()).id : playerScreen().id,
+  };
+}
+function openPlayer() {
+  if (playerOpen()) { playerWin.show(); playerWin.focus(); return; }
+  const b = playerScreen().bounds;
+  const win = new BrowserWindow({
+    x: b.x + Math.round(b.width * 0.12), y: b.y + Math.round(b.height * 0.1),
+    width: Math.round(b.width * 0.76), height: Math.round(b.height * 0.8), minWidth: 720, minHeight: 520,
+    frame: false, backgroundColor: '#000000', title: 'Halo player', icon: path.join(__dirname, 'build', 'icon.png'), show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'player-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  playerWin = win;
+  hardenWindow(win);
+  win.loadFile(path.join(__dirname, 'player.html'));
+  win.once('ready-to-show', () => {
+    win.show();
+    win.setFullScreen(true);
+    if (lastMedia && !lastMedia.none) requestArt();
+    win.webContents.executeJavaScript('typeof startAudio==="function"&&startAudio()', true).catch(() => {});
+  });
+  const changed = () => { if (!win.isDestroyed()) sendPlayer({ windowDisplay: screen.getDisplayMatching(win.getBounds()).id }); reconcileOverlays(false); };
+  win.on('enter-full-screen', changed);
+  win.on('leave-full-screen', changed);
+  win.on('closed', () => { playerWin = null; updateKeepAwake(); reconcileOverlays(true); });
+}
+// the player always wants a cover, even if nothing on the desktop does
+function requestArt() {
+  if (lastArt || !lastMedia || lastMedia.none) return;
+  if (lastMedia.hasThumb && mediaProc && mediaProc.stdin.writable) {
+    thumbRequestedFor = currentKey;
+    try { mediaProc.stdin.write(`thumb:${currentKey}\n`); } catch { /* ignore */ }
+  }
+  const token = artToken;
+  setTimeout(() => { if (token === artToken && !lastArt) fetchArtFallback(lastMedia, token); }, 1500);
+}
+function mediaControl(cmd, arg = 0) {
+  if (!currentKey || !mediaProc || !mediaProc.stdin.writable) return;
+  try { mediaProc.stdin.write(`ctl|${cmd}|${Math.round(arg)}|${currentKey}\n`); } catch { /* ignore */ }
+}
+ipcMain.handle('pl-init', () => playerState());
+ipcMain.on('pl-act', (e, name, arg) => {
+  if (!playerOpen() || e.sender !== playerWin.webContents) return;
+  if (name === 'control' && ['toggle', 'next', 'prev', 'back', 'fwd'].includes(arg)) mediaControl(arg);
+  else if (name === 'seek' && Number.isFinite(arg) && arg >= 0) mediaControl('seek', arg);
+  else if (name === 'window') playerWin.setFullScreen(!playerWin.isFullScreen());
+  else if (name === 'close') playerWin.close();
+  else if (name === 'settings') { playerWin.setFullScreen(false); openSettings(); }
+  else if (name === 'display') {
+    const d = screen.getAllDisplays().find((x) => x.id === arg);
+    if (!d) return;
+    commit({ playerDisplay: d.id });
+    const win = playerWin;
+    const full = win.isFullScreen();
+    const move = () => {
+      if (win.isDestroyed()) return;
+      win.setBounds({ x: d.bounds.x + 40, y: d.bounds.y + 40, width: Math.max(720, d.bounds.width - 80), height: Math.max(520, d.bounds.height - 80) });
+      if (full) win.setFullScreen(true);
+      sendPlayer({ windowDisplay: d.id });
+    };
+    if (full) { win.once('leave-full-screen', move); win.setFullScreen(false); } else move();
+  }
+});
 
 // ---------- system audio loopback (no native modules needed) ----------
 let pendingSources = null;
@@ -1397,6 +1509,7 @@ function buildTray() {
   const toggle = (label, key) => ({ label, type: 'checkbox', checked: !!settings[key], click: (i) => commit({ [key]: i.checked }) });
   const items = [
     { label: 'Open Halo settings', click: openSettings },
+    { label: 'Full-screen player  (Ctrl+Alt+N)', click: openPlayer },
     {
       label: manualPaused ? 'Resume desktop overlay  (Ctrl+Alt+P)' : 'Pause desktop overlay  (Ctrl+Alt+P)',
       click: () => { manualPaused = !manualPaused; reconcileOverlays(false); },
@@ -1738,6 +1851,7 @@ app.whenReady().then(() => {
   globalShortcut.register('CommandOrControl+Alt+L', () => setEdit(!editMode));
   globalShortcut.register('CommandOrControl+Alt+P', () => { manualPaused = !manualPaused; reconcileOverlays(false); });
   globalShortcut.register('CommandOrControl+Alt+Q', () => app.quit());
+  globalShortcut.register('CommandOrControl+Alt+N', openPlayer);
   screen.on('display-added', refresh);
   screen.on('display-removed', refresh);
   screen.on('display-metrics-changed', refresh);

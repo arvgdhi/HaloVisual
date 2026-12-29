@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'self'">
+<title>Halo player</title>
+<style>
+  @font-face { font-family: 'Google Sans'; src: url('fonts/GoogleSans.ttf') format('truetype'); font-weight: 400 700; font-display: swap; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #000; color: #fff; font-family: 'Google Sans', 'Segoe UI', sans-serif; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #edge { pointer-events: none; }
+  #shade { position: fixed; inset: auto 0 0 0; height: 46%; background: linear-gradient(transparent, rgba(0, 0, 0, .72)); pointer-events: none; transition: opacity .5s; }
+
+  #ui { position: fixed; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 20px 34px; transition: opacity .45s, transform .45s cubic-bezier(.22, 1, .36, 1); }
+  body.idle #ui, body.idle #shade, body.idle #close { opacity: 0; pointer-events: none; }
+  body.idle #ui { transform: translateY(14px); }
+  body.idle { cursor: none; }
+
+  #np { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: min(720px, 90vw); }
+  #title { font-size: 25px; font-weight: 700; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #artist { font-size: 15px; color: rgba(255, 255, 255, .62); margin-top: 3px; }
+  #seek { display: flex; align-items: center; gap: 12px; width: min(520px, 86vw); font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .6); }
+  #bar { flex: 1; height: 16px; display: flex; align-items: center; cursor: pointer; }
+  #bar div { width: 100%; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #fff; }
+
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; background: rgba(40, 42, 50, .56); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); transition: background .15s, transform .12s; }
+  button:hover { background: rgba(80, 83, 95, .66); }
+  button:active { transform: scale(.93); }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .rd { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; }
+  .rd[aria-pressed="true"] { background: rgba(255, 255, 255, .92); color: #101116; }
+  .rd.big { width: 62px; height: 62px; }
+  .rd.big svg { width: 27px; height: 27px; }
+  .solid { fill: currentColor; stroke: none; }
+  #settings { height: 46px; padding: 0 22px; border-radius: 23px; font-weight: 600; font-size: 14px; }
+  #close { position: fixed; top: 20px; right: 20px; transition: opacity .45s; }
+
+  .pop { position: fixed; left: 50%; bottom: 106px; transform: translate(-50%, 8px); width: min(380px, 92vw); max-height: calc(100vh - 140px); overflow: auto; padding: 16px; border-radius: 22px; background: rgba(28, 30, 37, .84); backdrop-filter: blur(34px) saturate(1.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .5); opacity: 0; visibility: hidden; transition: opacity .2s, transform .25s cubic-bezier(.22, 1, .36, 1), visibility 0s .25s; }
+  .pop.open { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .2s, transform .25s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+  .pop h2 { font-size: 15px; margin-bottom: 10px; }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; font-size: 14px; }
+  .line small { display: block; color: rgba(255, 255, 255, .55); font-size: 12px; }
+  .line input[type="range"] { width: 190px; accent-color: #fff; }
+  .line input[type="color"] { width: 34px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); }
+  .switch { appearance: none; width: 42px; height: 25px; border-radius: 13px; background: rgba(255, 255, 255, .2); position: relative; cursor: pointer; flex: none; transition: background .2s; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+  .switch:checked { background: #34c759; }
+  .switch:checked::after { transform: translateX(17px); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { padding: 7px 12px; border-radius: 16px; font-size: 13px; }
+  .chips button[aria-pressed="true"] { background: #fff; color: #111; }
+
+  #covers { width: min(640px, 94vw); }
+  #covers .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  #covers button { border-radius: 14px; padding: 6px 6px 8px; font-size: 12.5px; }
+  #covers canvas { position: static; width: 100%; aspect-ratio: 1; height: auto; border-radius: 9px; display: block; margin-bottom: 7px; }
+  #covers button[aria-pressed="true"] { background: rgba(255, 255, 255, .24); box-shadow: inset 0 0 0 2px #fff; }
+
+  #empty { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; pointer-events: none; }
+  #empty b { font-size: 24px; }
+  #empty span { color: rgba(255, 255, 255, .6); font-size: 15px; }
+
+  #tour { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .66); z-index: 5; }
+  #tour[hidden], #empty[hidden] { display: none; }
+  #tour .card { width: min(420px, 90vw); padding: 28px; border-radius: 26px; background: #1c1e25; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  #tour h1 { font-size: 23px; letter-spacing: -.02em; margin-bottom: 10px; }
+  #tour p { font-size: 15px; line-height: 1.55; color: rgba(255, 255, 255, .72); min-height: 96px; }
+  #tour .nav { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+  #tour .dots { display: flex; gap: 6px; }
+  #tour .dots i { width: 7px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .25); transition: width .25s, background .25s; }
+  #tour .dots i.on { width: 20px; background: #fff; }
+  #tour button { padding: 10px 20px; border-radius: 20px; font-weight: 600; font-size: 14px; }
+  #tourNext { background: #fff; color: #111; }
+  #tourNext:hover { background: #e6e6ea; }
+  @media (prefers-reduced-motion: reduce) { #ui, .pop { transition: opacity .2s, visibility 0s; } }
+</style>
+</head>
+<body>
+<canvas id="art"></canvas>
+<canvas id="edge"></canvas>
+<div id="shade"></div>
+<div id="empty"><b>Nothing is playing</b><span>Start a song in Spotify, Apple Music or your browser.</span></div>
+
+<button class="rd" id="close" title="Close player (Esc)" aria-label="Close player"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+
+<div id="ui">
+  <div id="np"><div id="title"></div><div id="artist"></div></div>
+  <div id="seek"><span id="tNow">0:00</span><div id="bar" role="slider" aria-label="Position"><div><i></i></div></div><span id="tEnd">0:00</span></div>
+  <div class="row">
+    <button class="rd" data-ctl="back" title="Back 15 seconds" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M11 5a8 8 0 1 1-7.500 5.200M4 4v5h5"/><text x="12" y="16.300" text-anchor="middle" font-size="7.500" class="solid">15</text></svg></button>
+    <button class="rd" data-ctl="prev" title="Previous" aria-label="Previous track"><svg viewBox="0 0 24 24"><path class="solid" d="M11 6v12l-8.500-6zM20.500 6v12L12 12z"/></svg></button>
+    <button class="rd big" data-ctl="toggle" id="play" title="Play or pause (Space)" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path class="solid" id="playIcon" d="M7 4.500v15l12.500-7.500z"/></svg></button>
+    <button class="rd" data-ctl="next" title="Next" aria-label="Next track"><svg viewBox="0 0 24 24"><path class="solid" d="M13 6v12l8.500-6zM3.500 6v12L12 12z"/></svg></button>
+    <button class="rd" data-ctl="fwd" title="Forward 15 seconds" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M13 5a8 8 0 1 0 7.500 5.200M20 4v5h-5"/><text x="12" y="16.300" text-anchor="middle" font-size="7.500" class="solid">15</text></svg></button>
+  </div>
+  <div class="row">
+    <button class="rd" data-pop="covers" title="Cover style" aria-label="Cover style"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4.500-4.500L14 16l2.500-2.500L20 17"/></svg></button>
+    <button class="rd" id="sync" title="Music sync" aria-label="Music sync"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
+    <button class="rd" data-pop="light" title="Edge light" aria-label="Edge light"><svg viewBox="0 0 24 24"><path d="M9 17.500h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.700.600.500 1.600.500 1.600h6s-.200-1 .500-1.600A6 6 0 0 0 12 3z"/></svg></button>
+    <button id="settings">Settings</button>
+    <button class="rd" data-pop="screens" title="Display" aria-label="Choose display"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.500"/><path d="M8 21h8M12 17v4"/></svg></button>
+    <button class="rd" id="awake" title="Keep screen awake" aria-label="Keep screen awake"><svg viewBox="0 0 24 24"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.500a2.500 2.500 0 0 1 0 5H17M8 3v3M12 3v3"/></svg></button>
+    <button class="rd" id="window" title="Full screen or window (F)" aria-label="Full screen or window"><svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+  </div>
+</div>
+
+<div class="pop" id="covers"><h2>Cover style</h2><div class="grid"></div></div>
+<div class="pop" id="light">
+  <h2>Edge light</h2>
+  <label class="line">Light on<input type="checkbox" class="switch" data-bool="glow"></label>
+  <div class="chips" id="shapes"></div>
+  <label class="line">Colours from the cover<input type="checkbox" class="switch" data-bool="useAlbum"></label>
+  <div class="line">Your colours<span class="row"><input type="color" data-color="primary" aria-label="First colour"><input type="color" data-color="secondary" aria-label="Second colour"></span></div>
+  <label class="line">Thickness<input type="range" data-num="thickness" min="1" max="30" step="1"></label>
+  <label class="line">Spill<input type="range" data-num="glowSize" min="0.3" max="3" step="0.05"></label>
+  <label class="line">Beat reaction<input type="range" data-num="effectScale" min="0.2" max="3" step="0.05"></label>
+</div>
+<div class="pop" id="screens"><h2>Show the player on</h2><div class="chips" id="displays"></div></div>
+
+<div id="tour" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <h1 id="tourTitle"></h1>
+    <p id="tourText"></p>
+    <div class="nav"><button id="tourSkip">Skip</button><span class="dots"></span><button id="tourNext">Next</button></div>
+  </div>
+</div>
+
+<script src="effects.js"></script>
+<script src="covers.js"></script>
+<script src="player.js"></script>
+</body>
+</html>

@@ -65,59 +65,12 @@ function previewThemeColors() {
   return raw.map((hex) => shiftHueHex(hex, s.lyricHueShift || 0));
 }
 
-// ---------- icons ----------
-const ICONS = {
-  font: '<path d="M5 18L12 5l7 13M7.5 14h9"/>',
-  bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
-  size: '<path d="M4 17l4-10 4 10M5.5 14h5M15 9v9M12.5 12.5L15 9l2.5 3.5"/>',
-  align: '<path d="M4 6h16M4 10h11M4 14h16M4 18h11"/>',
-  palette: '<circle cx="12" cy="12" r="8.5"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="9.5" r="1"/><circle cx="15" cy="14" r="1"/>',
-  hue: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/>',
-  lines: '<path d="M4 7h16M6 12h12M8 17h8"/>',
-  blur: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" opacity=".6"/><circle cx="12" cy="12" r="1.5"/>',
-  box: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 9h8M8 13h5"/>',
-  fit: '<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3.2 2"/>',
-  glow: '<rect x="3.5" y="5" width="17" height="14" rx="3.5"/><rect x="7" y="8.5" width="10" height="7" rx="1.5" opacity=".55"/>',
-  sparkle: '<path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/>',
-  shape: '<rect x="4" y="4" width="7" height="7" rx="2"/><circle cx="16.5" cy="7.5" r="3.5"/><path d="M4 19l4-6 4 6z"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
-  thickness: '<path d="M4 7h16" stroke-width="1.5"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 17.5h16" stroke-width="3.6"/>',
-  spread: '<path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/>',
-  screen: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>',
-  disc: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.8"/>',
-  rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/>',
-  move: '<path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/>',
-  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3.5V8h4.5"/>',
-  layers: '<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 12.5l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/>',
-  fade: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2.5"/><path d="M12 8v4l2.5 1.5"/>',
-  music: '<path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
-  power: '<path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/>',
-  keyboard: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h1M11 10h2M16 10h1M7 14h10"/>',
-  update: '<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>',
-  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
-  bolt: '<path d="M13 2L4.5 13.5h6.5L10 22l9.5-11.5h-6.5z"/>',
-  fullscreen: '<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
-  maximize: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9h16"/>',
-  battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3M7 10.5v3M10.5 10.5v3"/>',
-  fps: '<circle cx="12" cy="13" r="8"/><path d="M12 13l3.5-3.5M9 3h6"/>',
-  resolution: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 12h8M12 8.5v7"/>',
-  lite: '<path d="M19 5c-6 0-11 3-13 10l-2 4 4-2c7-2 11-7 11-12z"/><path d="M6 15c3-3 6-5 10-7"/>',
-  audio: '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
-  wind: '<path d="M4 8h11a2.5 2.5 0 1 0-2.5-2.5M4 12h15a2 2 0 1 1-2 2M4 16h9a2 2 0 1 1-2 2"/>',
-  toast: '<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7 12h6M16 12h1"/>',
-  pet: '<circle cx="12" cy="12" r="8"/><circle cx="9.5" cy="11" r="1"/><circle cx="14.5" cy="11" r="1"/><path d="M9.5 14.5c1 1.2 4 1.2 5 0"/>',
-};
-function ico(name) {
-  return h('span', { class: 'ri', html: `<svg viewBox="0 0 24 24">${ICONS[name] || ''}</svg>` });
-}
-
 // ---------- controls ----------
-function mod(title, sub, ...rows) {
-  return h('div', { class: 'mod' }, h('h2', null, title), sub ? h('p', null, sub) : null, rows);
-}
-function row(label, hint, control, block, icon) {
-  return h('div', { class: 'row' + (block ? ' block' : '') + (icon ? ' has-ico' : '') },
-    icon || null,
+function mod(...rows) { return h('div', { class: 'mod' }, rows); }
+function more(...rows) { return h('details', { class: 'more' }, h('summary', null, 'More options'), rows); }
+function head(title) { return h('h2', null, title); }
+function row(label, hint, control, block) {
+  return h('div', { class: 'row' + (block ? ' block' : '') },
     h('div', { class: 'lab' }, label, hint ? h('span', null, hint) : null),
     control ? h('div', { class: 'ctl' }, control) : null);
 }
@@ -286,6 +239,10 @@ const THUMBS = {
   halfDisc: () => T('<svg viewBox="0 0 190 118"><defs><path id="hd-arc" d="M22 10 A56 56 0 0 1 22 108"/><radialGradient id="hd-glow" cx="0%" cy="50%" r="60%"><stop offset="0%" stop-color="#7c5cff" stop-opacity=".65"/><stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/></radialGradient></defs><rect width="190" height="118" fill="url(#hd-glow)"/><circle cx="2" cy="59" r="44" fill="#111218" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/><circle cx="2" cy="59" r="32" fill="none" stroke="#fff" stroke-opacity=".1"/><circle cx="2" cy="59" r="18" fill="#ff4fa3"/><circle cx="2" cy="59" r="62" fill="none" stroke="#fff" stroke-opacity=".16" stroke-dasharray="3 5"/><text font-size="11.5" font-weight="800" fill="#fff"><textPath href="#hd-arc" startOffset="12%">Dancing under</textPath></text></svg>'),
   ribbons: () => T('<svg viewBox="0 0 190 118"><defs><linearGradient id="rb-g" x1="0" x2="1"><stop offset="0%" stop-color="#00f5d4" stop-opacity=".1"/><stop offset="50%" stop-color="#7c5cff" stop-opacity=".6"/><stop offset="100%" stop-color="#ff4fa3" stop-opacity=".1"/></linearGradient><path id="rb-p" d="M-10 68 Q48 24 95 62 T200 54"/></defs><path d="M-10 34 Q50 12 105 32 T200 26" stroke="#fff" stroke-opacity=".14" stroke-width="10" fill="none"/><path d="M-10 68 Q48 24 95 62 T200 54" stroke="url(#rb-g)" stroke-width="24" fill="none" stroke-linecap="round"/><path d="M-10 92 Q62 110 118 88 T200 94" stroke="#fff" stroke-opacity=".12" stroke-width="9" fill="none"/><text font-size="12" font-weight="800" fill="#fff" text-anchor="middle"><textPath href="#rb-p" startOffset="50%">flowing ribbons</textPath></text></svg>'),
 
+  butter: () => T('<div style="font-size:1.9em;font-weight:900;letter-spacing:-.06em;transform:skewX(-9deg);background:linear-gradient(180deg,#fff3b0,#ffc93c);-webkit-background-clip:text;color:transparent">butter</div>'),
+  slot: () => T('<div style="display:flex;gap:6px">' + ['the','wait','more'].map((w, i) => `<span style="padding:14px 8px;border-radius:8px;background:linear-gradient(#0b0c12,#2a2d3e 50%,#0b0c12);opacity:${i === 1 ? 1 : .55}">${w}</span>`).join('') + '</div>'),
+  magnetic: () => T('<svg viewBox="0 0 190 118"><g fill="none" stroke="#fff" stroke-dasharray="0.1 6" stroke-linecap="round" stroke-width="3.6"><circle cx="95" cy="59" r="44"/><circle cx="95" cy="59" r="34" opacity=".7"/><circle cx="95" cy="59" r="24" opacity=".45"/></g><circle cx="95" cy="59" r="11" fill="#ff5fa2"/></svg>'),
+
   chat: () => T('<div class="bub" style="left:10%;top:18px;background:#3a3a44">Wait another minute</div><div class="bub" style="right:10%;top:50px;background:#0a84fe">Fire in my heart</div><div class="bub" style="left:10%;top:82px;background:#3a3a44;letter-spacing:2px">•••</div>'),
   money: () => T('<div class="row2" style="top:16px"><em style="background:#ff6b6b"></em>Another minute<u>+$24</u></div><div class="row2" style="top:48px;opacity:.85"><em style="background:#51cf66"></em>Fire in my heart<u>+$6</u></div><div class="row2" style="top:80px;opacity:.6"><em style="background:#339af0"></em>The moon<u>+$48</u></div>'),
   map: () => T('<div class="mapbg"></div><svg viewBox="0 0 190 118"><path d="M10 100 H60 V67 H112 V35 H152" stroke="#4285f4" stroke-width="4.5" fill="none" stroke-linejoin="round"/><path d="M152 35 m-6.5 -2 a6.5 6.5 0 1 1 13 0 c0 5 -6.5 11 -6.5 11 c0 0 -6.5 -6 -6.5 -11z" fill="#ea4335" transform="translate(0 -4)"/><circle cx="60" cy="67" r="3.5" fill="#ea4335"/></svg><div class="bub" style="left:50%;top:8px;transform:translateX(-12%);background:#fff;color:#1f2430;font-weight:700;font-size:10.5px">Another minute</div>'),
@@ -317,16 +274,11 @@ const WEATHER_THUMBS = {
   starfall: () => T('<svg viewBox="0 0 190 118"><defs><linearGradient id="st-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="100%" stop-color="#fff"/></linearGradient></defs><line x1="28" y1="22" x2="108" y2="66" stroke="url(#st-g)" stroke-width="2.4" stroke-linecap="round"/><line x1="88" y1="16" x2="154" y2="52" stroke="url(#st-g)" stroke-width="1.8" stroke-linecap="round"/><circle cx="108" cy="66" r="2.6" fill="#fff"/><g fill="#fff" opacity=".65"><circle cx="44" cy="86" r="1.4"/><circle cx="136" cy="92" r="1.6"/><circle cx="164" cy="24" r="1.2"/><circle cx="24" cy="60" r="1.1"/></g></svg>'),
 };
 
-const GROUP_NOTE = {
-  'Lyric lines': 'Clean Spotify view, karaoke & kinetic text',
-  'Kinetic type': 'Words that move as a 3D scene',
-  'Motion scenes': 'Each line becomes an animated canvas',
-  'Native design': 'Keep their own colours, light or dark',
-};
 const GROUP_CLASS = { 'Lyric lines': 'g-lines', 'Kinetic type': 'g-kinetic', 'Motion scenes': 'g-motion', 'Native design': 'g-native' };
 
 function pauseReasonLabel(reason) {
   if (reason === 'manual') return 'Paused manually';
+  if (reason === 'player') return 'Player open';
   if (reason === 'fullscreen') return 'Fullscreen app';
   if (reason === 'maximized') return 'Maximized window';
   if (reason === 'battery') return 'Battery saver';
@@ -335,266 +287,167 @@ function pauseReasonLabel(reason) {
   return 'Paused';
 }
 
-// ---------- Styles & Vibes tab ----------
+// ---------- Styles ----------
 let styleFilter = 'All';
-let styleQuery = '';
+function styleSnapshot() {
+  const keys = ['lyricStyle', 'pastLines', 'futureLines', 'lineBlur', 'lyricTheme', 'lyricCustomCount', 'lyricCustomColors',
+    'lyricHueShift', 'lyricHueCycle', 'lyricHueSpeed', 'halfDiscSide', 'glow', 'shape', 'cornerZones', 'glowEdges', 'useAlbum',
+    'rainbow', 'primary', 'secondary', 'weather', 'weatherIntensity', 'weatherWind', 'weatherTint', 'showDisc', 'discStyle', 'petMood', 'effectScale'];
+  return Object.fromEntries(keys.map((k) => [k, S()[k]]));
+}
+function cardFor(id, name, desc, thumb, pick, on) {
+  const card = h('button', { type: 'button', class: 'card', onclick: pick },
+    h('div', { class: 'th-wrap', html: (thumb || (() => T(name)))() }),
+    h('div', { class: 'meta' }, h('b', null, name), h('span', null, desc)));
+  card.dataset.sid = id;
+  updaters.push(() => card.setAttribute('aria-pressed', String(on())));
+  return card;
+}
 function buildStyles(sec) {
   sec.textContent = '';
 
-  const pStatus = h('span', { class: 'dpill on' }, h('i'), 'Active');
-  const tGlow = h('button', { class: 'dpill', type: 'button', onclick: () => set({ glow: !S().glow }) }, h('i'), 'Glow');
-  const tLyrics = h('button', { class: 'dpill', type: 'button', onclick: () => set({ lyrics: !S().lyrics }) }, h('i'), 'Lyrics');
-  const tComp = h('button', { class: 'dpill', type: 'button', onclick: () => set({ showDisc: !S().showDisc }) }, h('i'), 'Companion');
-  const tWeather = h('button', { class: 'dpill', type: 'button', onclick: () => showTab('weather') }, h('i'), 'Weather');
-  const layerBtn = h('button', {
-    class: 'pill-btn', type: 'button',
-    onclick: () => set({ layer: S().layer === 'top' ? 'desktop' : 'top' }),
-  }, 'Above apps');
-  const editQuick = h('button', {
-    class: 'pill-btn pri', type: 'button',
-    onclick: () => hs.act('toggle-edit'),
-  }, 'Edit on screen');
-
+  // one-click looks, built in and saved
+  const vibes = h('div', { class: 'chips' });
+  const nameIn = h('input', { type: 'text', placeholder: 'Name this look', maxlength: '32', 'aria-label': 'Name this look' });
+  const saveVibe = () => {
+    const name = nameIn.value.trim();
+    if (!name) { nameIn.focus(); return; }
+    const cur = Array.isArray(S().savedPresets) ? S().savedPresets : [];
+    set({ savedPresets: [...cur, { id: 'v-' + Date.now(), name, colors: [S().primary, S().secondary], patch: styleSnapshot() }] });
+    nameIn.value = '';
+  };
+  nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveVibe(); });
+  let vibeSig = '';
   updaters.push(() => {
-    const rt = st.runtime || {};
-    const reasons = Array.isArray(rt.pauseReasons) ? rt.pauseReasons : [];
-    if (rt.allPaused) {
-      pStatus.className = 'dpill warn';
-      pStatus.lastChild.textContent = reasons.length ? pauseReasonLabel(reasons[0]) : 'Paused';
-    } else if (rt.ecoActive) {
-      pStatus.className = 'dpill warn';
-      pStatus.lastChild.textContent = 'Eco active';
-    } else {
-      pStatus.className = 'dpill on';
-      pStatus.lastChild.textContent = 'Live on desktop';
+    const saved = Array.isArray(S().savedPresets) ? S().savedPresets : [];
+    const sig = saved.map((v) => v.id).join();
+    if (vibes.childElementCount && sig === vibeSig) return;
+    vibeSig = sig;
+    vibes.textContent = '';
+    for (const v of [...(meta.vibePresets || []), ...saved]) {
+      const colors = (v.colors || ['#7c5cff', '#ff4fa3']).join(',');
+      const chipEl = h('button', { type: 'button', class: 'chip', title: v.desc || 'Your saved look', onclick: () => set({ ...v.patch }) },
+        h('span', { class: 'dot', style: `background:linear-gradient(135deg,${colors})` }), v.name);
+      if (saved.includes(v)) {
+        chipEl.append(h('span', { class: 'x', title: 'Remove', onclick: (e) => { e.stopPropagation(); set({ savedPresets: saved.filter((x) => x.id !== v.id) }); } }, '\u00d7'));
+      }
+      vibes.append(chipEl);
     }
-    tGlow.classList.toggle('on', !!S().glow);
-    tLyrics.classList.toggle('on', !!S().lyrics);
-    tComp.classList.toggle('on', !!S().showDisc);
-    tWeather.classList.toggle('on', S().weather && S().weather !== 'off');
-    layerBtn.textContent = S().layer === 'top' ? 'Behind apps' : 'Above apps';
-    editQuick.textContent = st.editMode ? 'Done editing' : 'Edit on screen';
   });
 
-  const banner = h('div', { class: 'desk-banner' },
-    h('div', { class: 'desk-body' },
-      h('b', null, 'Quick desktop switches'),
-      h('div', { class: 'desk-pills' }, pStatus, tGlow, tLyrics, tComp, tWeather)),
-    h('div', { class: 'desk-actions' }, layerBtn, editQuick));
-
-  // One-click Vibe Presets + custom saved vibes
-  const vibeStrip = h('div', { class: 'vibe-strip' });
-  const vibeNameIn = h('input', { type: 'text', placeholder: 'Name this vibe\u2026', maxlength: '32' });
-  const saveVibeBtn = h('button', {
-    class: 'btn pri', type: 'button',
-    onclick: () => {
-      const name = vibeNameIn.value.trim();
-      if (!name) { vibeNameIn.focus(); return; }
-      const s = S();
-      const snap = {
-        lyricStyle: s.lyricStyle, pastLines: s.pastLines, futureLines: s.futureLines, lineBlur: s.lineBlur,
-        lyricTheme: s.lyricTheme, lyricCustomCount: s.lyricCustomCount, lyricCustomColors: s.lyricCustomColors,
-        lyricHueShift: s.lyricHueShift, lyricHueCycle: s.lyricHueCycle, lyricHueSpeed: s.lyricHueSpeed,
-        halfDiscSide: s.halfDiscSide, glow: s.glow, shape: s.shape, cornerZones: s.cornerZones, glowEdges: s.glowEdges,
-        useAlbum: s.useAlbum, rainbow: s.rainbow, primary: s.primary, secondary: s.secondary,
-        weather: s.weather, weatherIntensity: s.weatherIntensity, weatherWind: s.weatherWind, weatherTint: s.weatherTint,
-        showDisc: s.showDisc, discStyle: s.discStyle, petMood: s.petMood, effectScale: s.effectScale,
-      };
-      const cur = Array.isArray(s.savedPresets) ? s.savedPresets : [];
-      const next = [...cur, { id: 'v-' + Date.now(), name, colors: [s.primary, s.secondary], patch: snap }];
-      set({ savedPresets: next });
-      vibeNameIn.value = '';
-    },
-  }, 'Save current vibe');
-
-  function renderVibes() {
-    vibeStrip.textContent = '';
-    const builtIns = meta.vibePresets || [];
-    for (const v of builtIns) {
-      vibeStrip.append(h('button', {
-        class: 'vibe-card', type: 'button',
-        onclick: () => set({ ...v.patch }),
-      },
-      h('div', { class: 'vibe-swatch', style: `background:linear-gradient(90deg,${(v.colors || ['#7c5cff', '#ff4fa3']).join(',')})` }),
-      h('b', null, v.name),
-      h('span', null, v.desc)));
-    }
-    const saved = Array.isArray(S().savedPresets) ? S().savedPresets : [];
-    for (const v of saved) {
-      const del = h('button', {
-        class: 'vibe-del', type: 'button', title: 'Remove vibe',
-        onclick: (e) => {
-          e.stopPropagation();
-          set({ savedPresets: saved.filter((x) => x.id !== v.id) });
-        },
-      }, '×');
-      vibeStrip.append(h('button', {
-        class: 'vibe-card', type: 'button',
-        onclick: () => set({ ...v.patch }),
-      },
-      del,
-      h('div', { class: 'vibe-swatch', style: `background:linear-gradient(90deg,${(v.colors || ['#7c5cff', '#ff4fa3']).join(',')})` }),
-      h('b', null, v.name),
-      h('span', null, 'Saved custom vibe')));
-    }
-  }
-  updaters.push(renderVibes);
-
-  // Half-disc quick edge dock control (only shown when halfDisc is active)
-  const hdBar = h('div', { class: 'theme-row' },
-    'Disc Orbit screen side (lyrics wrap outside the circumference)',
-    seg('halfDiscSide', [['left', 'Left edge'], ['right', 'Right edge']]));
-  updaters.push(() => { hdBar.style.display = S().lyricStyle === 'halfDisc' ? 'flex' : 'none'; });
-
-  // Category filter bar & search
   const groups = [...new Set(meta.styles.map((s) => s.group))];
-  const filterWrap = h('div', { class: 'chips' });
-  const searchIn = h('input', { type: 'text', placeholder: 'Filter styles\u2026', value: styleQuery });
-  const galleryHost = h('div');
-
-  const filterNames = ['All', ...groups];
-  const filterBtns = filterNames.map((g) => h('button', {
-    type: 'button', class: 'chip',
-    onclick: () => { styleFilter = g; renderGallery(); },
-  }, g));
-  filterWrap.append(...filterBtns);
-  searchIn.addEventListener('input', () => { styleQuery = searchIn.value; renderGallery(); });
-
-  const styleCards = [];
-  function renderGallery() {
-    filterBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(filterNames[i] === styleFilter)));
-    galleryHost.textContent = '';
-    styleCards.length = 0;
-    const q = styleQuery.trim().toLowerCase();
-    for (const g of groups) {
-      if (styleFilter !== 'All' && styleFilter !== g) continue;
-      const items = meta.styles.filter((x) => x.group === g && (!q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q)));
-      if (!items.length) continue;
-      galleryHost.append(h('div', { class: 'gal-head' }, h('h2', null, g), h('span', null, GROUP_NOTE[g] || '')));
-      if (g === 'Native design') galleryHost.append(h('div', { class: 'theme-row' }, 'Theme for Messages, Payments and Map', seg('nativeTheme', [['dark', 'Dark'], ['light', 'Light']])));
-      const grid = h('div', { class: 'gal ' + GROUP_CLASS[g] });
-      for (const s of items) {
-        const card = h('button', { type: 'button', class: 'card', onclick: () => set({ lyricStyle: s.id }) },
-          h('div', { class: 'th-wrap', html: (THUMBS[s.id] || (() => T(s.name)))() }),
-          h('div', { class: 'meta' }, h('b', null, s.name), h('span', null, s.desc)),
-          h('div', { class: 'tick' }, '✓'));
-        card.dataset.sid = s.id;
-        card.setAttribute('aria-pressed', String(S().lyricStyle === s.id));
-        styleCards.push(card);
-        grid.append(card);
-      }
-      galleryHost.append(grid);
-    }
-  }
-  updaters.push(() => { for (const c of styleCards) c.setAttribute('aria-pressed', String(S().lyricStyle === c.dataset.sid)); });
+  const names = ['All', ...groups];
+  const filter = h('div', { class: 'seg', role: 'group', 'aria-label': 'Style category' });
+  const gallery = h('div', { class: 'gal' });
+  const themeRow = mod(row('Card theme', 'For Messages, Payments, Map and notifications', seg('nativeTheme', [['dark', 'Dark'], ['light', 'Light']])));
+  const sideRow = mod(row('Disc side', 'Which screen edge the half disc sits on', seg('halfDiscSide', [['left', 'Left'], ['right', 'Right']])));
+  updaters.push(() => {
+    sideRow.hidden = S().lyricStyle !== 'halfDisc';
+    themeRow.hidden = !['chat', 'money', 'map', 'notify'].includes(S().lyricStyle);
+  });
+  const cards = meta.styles.map((s) => {
+    const card = cardFor(s.id, s.name, s.desc, THUMBS[s.id], () => set({ lyricStyle: s.id }), () => S().lyricStyle === s.id);
+    card.classList.add(GROUP_CLASS[s.group] || 'g-lines');
+    return { s, card };
+  });
+  const show = () => {
+    [...filter.children].forEach((b, i) => b.setAttribute('aria-pressed', String(names[i] === styleFilter)));
+    for (const { s, card } of cards) card.hidden = styleFilter !== 'All' && s.group !== styleFilter;
+  };
+  filter.append(...names.map((g) => h('button', { type: 'button', onclick: () => { styleFilter = g; show(); } }, g)));
+  gallery.append(...cards.map((c) => c.card));
 
   sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'Styles & Vibes'), h('p', { class: 'lede' }, 'Pick a curated vibe in one click or customize every lyric animation below.'))),
-    banner,
-    h('div', { class: 'gal-head' }, h('h2', null, 'Curated vibes'), h('span', null, 'Full scene presets')),
-    vibeStrip,
-    h('div', { class: 'save-vibe-row' }, vibeNameIn, saveVibeBtn),
-    hdBar,
-    h('div', { class: 'gal-tools' }, filterWrap, searchIn),
-    galleryHost,
+    mod(row('Lyrics on your desktop', null, toggle('lyrics'))),
+    h('div', { class: 'tools' }, filter),
+    sideRow, themeRow, gallery,
+    head('Ready-made looks'),
+    mod(row('', null, vibes, true), row('Save the look you have now', null, [nameIn, h('button', { type: 'button', class: 'btn', onclick: saveVibe }, 'Save')])),
   );
-  renderGallery();
+  show();
 }
 
-// ---------- Lyrics & Multi-Color Themes tab ----------
-function buildLyrics(sec) {
+// ---------- Text ----------
+function buildText(sec) {
   sec.textContent = '';
-  const fontIn = fontPicker();
-  const sampleWords = ['Wait', 'another', 'minute', '·', 'Fire', 'in', 'my', 'heart', 'tonight'];
-  const prev = h('div', { class: 'preview-line row-full' });
-  const prevSpans = sampleWords.map((w) => h('span', null, w));
-  prev.append(...prevSpans);
+  const words = ['Wait', 'another', 'minute', 'fire', 'in', 'my', 'heart'];
+  const spans = words.map((w) => h('span', null, w));
+  const prev = h('div', { class: 'preview-line' }, spans);
 
-  const themes = meta.lyricThemes || [];
-  const themeChips = themes.map(([id, label, cols]) => {
-    let dotStyle = 'background:#fff';
-    if (id === 'custom') dotStyle = 'background:conic-gradient(#ff5e7e,#ffe66d,#4ade80,#38bdf8,#c084fc,#ff5e7e)';
-    else if (id === 'album') dotStyle = 'background:var(--ui-c1)';
-    else if (id === 'album-duo') dotStyle = 'background:linear-gradient(135deg,var(--ui-c1),var(--ui-c2))';
-    else if (cols.length > 1) dotStyle = `background:linear-gradient(135deg,${cols.join(',')})`;
-    else if (cols.length === 1) dotStyle = `background:${cols[0]}`;
-    return chip(label, () => set({ lyricTheme: id }), () => S().lyricTheme === id, dotStyle);
+  const themeChips = (meta.lyricThemes || []).map(([id, label, cols]) => {
+    let dot = 'background:#fff';
+    if (id === 'custom') dot = 'background:conic-gradient(#ff5e7e,#ffe66d,#4ade80,#38bdf8,#c084fc,#ff5e7e)';
+    else if (id === 'album') dot = 'background:var(--ui-c1)';
+    else if (id === 'album-duo') dot = 'background:linear-gradient(135deg,var(--ui-c1),var(--ui-c2))';
+    else if (cols.length > 1) dot = `background:linear-gradient(135deg,${cols.join(',')})`;
+    else if (cols.length === 1) dot = `background:${cols[0]}`;
+    return chip(label, () => set({ lyricTheme: id }), () => S().lyricTheme === id, dot);
   });
-
-  // Custom theme editor (always accessible right under presets, highlighted when Custom is selected)
-  const customBox = h('div', { class: 'custom-box' });
-  const countSeg = seg('lyricCustomCount', [[1, '1 Color'], [2, '2 Colors'], [3, '3 Colors'], [4, '4 Colors']]);
-  const swatchesRow = h('div', { class: 'custom-swatches' });
-  const customPickers = [0, 1, 2, 3].map((idx) => {
-    const inp = colorInput(
-      () => (Array.isArray(S().lyricCustomColors) && S().lyricCustomColors[idx]) || '#ffffff',
-      (v) => {
-        const list = Array.isArray(S().lyricCustomColors) ? S().lyricCustomColors.slice(0, 4) : ['#ff6bb5', '#4fe3ff', '#ffe14f', '#a98bff'];
-        list[idx] = v;
-        set({ lyricTheme: 'custom', lyricCustomColors: list });
-      },
-    );
-    const wrap = h('div', { class: 'csw' }, inp, `Color ${idx + 1}`);
-    return wrap;
-  });
-  swatchesRow.append(...customPickers);
-  customBox.append(h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap' }, h('b', { style: 'font-size:12.8px' }, 'Custom word colors'), countSeg), swatchesRow);
+  const pickers = [0, 1, 2, 3].map((idx) => h('div', { class: 'csw' }, colorInput(
+    () => (S().lyricCustomColors || [])[idx] || '#ffffff',
+    (v) => {
+      const list = (S().lyricCustomColors || ['#ff6bb5', '#4fe3ff', '#ffe14f', '#a98bff']).slice(0, 4);
+      list[idx] = v;
+      set({ lyricTheme: 'custom', lyricCustomColors: list });
+    },
+  ), `${idx + 1}`));
+  const custom = h('div', { class: 'custom-box' },
+    seg('lyricCustomCount', [[1, '1 colour'], [2, '2'], [3, '3'], [4, '4']]),
+    h('div', { class: 'custom-swatches' }, pickers));
 
   updaters.push(() => {
     prev.style.fontFamily = `'${S().font}', 'Segoe UI', sans-serif`;
     prev.style.fontWeight = S().bold ? 700 : 500;
     const pal = previewThemeColors();
-    prevSpans.forEach((sp, i) => {
-      sp.style.color = sp.textContent === '·' ? 'var(--faint)' : pal[i % pal.length];
-    });
-    customBox.classList.toggle('active', S().lyricTheme === 'custom');
+    spans.forEach((sp, i) => { sp.style.color = pal[i % pal.length]; });
+    custom.classList.toggle('active', S().lyricTheme === 'custom');
     const cnt = clamp(S().lyricCustomCount | 0 || 3, 1, 4);
-    customPickers.forEach((el, i) => { el.style.display = i < cnt ? 'flex' : 'none'; });
+    pickers.forEach((el, i) => { el.hidden = i >= cnt; });
   });
 
-  const hdRow = row('Disc Orbit docked edge', 'Choose which screen edge holds the half disc', seg('halfDiscSide', [['left', 'Left edge'], ['right', 'Right edge']]), false, ico('disc'));
-  updaters.push(() => { hdRow.style.display = S().lyricStyle === 'halfDisc' ? 'grid' : 'none'; });
-
   sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'Lyrics & Color'), h('p', { class: 'lede' }, 'Typography, multi-color word themes, hue shift, and expanded size controls.'))),
-    mod('Live preview & word colors', 'Words cycle sequentially across 1, 2, 3, or 4 colors. Pick Custom at the end to edit your own palette.',
-      h('div', { class: 'row block' }, prev),
-      row('Color theme', null, h('div', { class: 'chips' }, themeChips), true, ico('palette')),
-      h('div', { class: 'row block' }, customBox),
-      row('Hue shift', 'Rotate every lyric color around the wheel', slider('lyricHueShift', { min: -180, max: 180, step: 1, unit: '°' }), false, ico('hue')),
-      row('Auto-cycle hue', 'Smoothly shift lyric hues over time', toggle('lyricHueCycle'), false, ico('sparkle')),
-      row('Cycle speed', null, slider('lyricHueSpeed', { rmin: 0.2, rmax: 4, min: 0.1, max: 5, step: 0.1, unit: '×' }), false, ico('clock'))),
-    mod('Typography & motion', null,
-      row('Font', 'Every font installed on this PC, shown in its own style', fontIn, false, ico('font')),
-      row('Bold', null, toggle('bold'), false, ico('bold')),
-      row('Text size', 'Wide range up to 400 px (also scroll in edit mode)', slider('fontSize', { rmin: 10, rmax: 220, min: 8, max: 400, step: 1, unit: 'px' }), false, ico('size')),
-      row('Effect & motion intensity', 'Scales wave height, beat bounce, pop, and glow reactivity', slider('effectScale', { rmin: 0.2, rmax: 4, min: 0.1, max: 8, step: 0.05, unit: '×' }), false, ico('bolt')),
-      row('Alignment', null, seg('lyricAlign', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]), false, ico('align')),
-      hdRow),
-    mod('Lines & box', 'Expanded ranges for huge desktop lyric displays.',
-      row('Lines before', null, slider('pastLines', { rmin: 0, rmax: 10, min: 0, max: 16, step: 1 }), false, ico('lines')),
-      row('Lines after', null, slider('futureLines', { rmin: 0, rmax: 10, min: 0, max: 16, step: 1 }), false, ico('lines')),
-      row('Blur distant lines', 'Ignored in Simple style for crisp Spotify-like readability', toggle('lineBlur'), false, ico('blur')),
-      row('Box width', null, slider('lyricW', { rmin: 160, rmax: 3000, min: 80, max: 5000, step: 1, unit: 'px' }), false, ico('box')),
-      row('Box height', null, slider('lyricH', { rmin: 60, rmax: 1600, min: 30, max: 3000, step: 1, unit: 'px' }), false, ico('box')),
-      row('Best size for this style', null, h('button', { class: 'btn', type: 'button', onclick: () => hs.act('fit-box') }, 'Fit box to style'), false, ico('fit'))),
-    mod('Timing', 'If the words run early or late, nudge them here.',
-      row('Offset', 'Positive moves lyrics later', slider('offsetMs', { rmin: -3000, rmax: 3000, min: -8000, max: 8000, step: 50, unit: 'ms' }), false, ico('clock'))),
+    prev,
+    mod(
+      row('Font', null, fontPicker()),
+      row('Size', null, slider('fontSize', { rmin: 10, rmax: 220, min: 8, max: 400, step: 1, unit: 'px' })),
+      row('Bold', null, toggle('bold')),
+      row('Alignment', null, seg('lyricAlign', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]))),
+    head('Colour'),
+    mod(
+      row('', null, h('div', { class: 'chips' }, themeChips), true),
+      h('div', { class: 'row block' }, custom),
+      more(
+        row('Hue shift', null, slider('lyricHueShift', { min: -180, max: 180, step: 1, unit: '\u00b0' })),
+        row('Cycle the hue', null, toggle('lyricHueCycle')),
+        row('Cycle speed', null, slider('lyricHueSpeed', { rmin: 0.2, rmax: 4, min: 0.1, max: 5, step: 0.1, unit: '\u00d7' })))),
+    head('Lines and timing'),
+    mod(
+      row('Lines before', null, slider('pastLines', { rmin: 0, rmax: 10, min: 0, max: 16, step: 1 })),
+      row('Lines after', null, slider('futureLines', { rmin: 0, rmax: 10, min: 0, max: 16, step: 1 })),
+      row('Timing', 'Positive shows the words later', slider('offsetMs', { rmin: -3000, rmax: 3000, min: -8000, max: 8000, step: 50, unit: 'ms' })),
+      more(
+        row('Blur far lines', null, toggle('lineBlur')),
+        row('Box width', null, slider('lyricW', { rmin: 160, rmax: 3000, min: 80, max: 5000, step: 1, unit: 'px' })),
+        row('Box height', null, slider('lyricH', { rmin: 60, rmax: 1600, min: 30, max: 3000, step: 1, unit: 'px' })),
+        row('Size the box for this style', null, h('button', { class: 'btn', type: 'button', onclick: () => hs.act('fit-box') }, 'Fit')),
+        row('Rotation', null, slider('lyricRot', { min: -180, max: 180, step: 1, unit: '\u00b0' })))),
   );
 }
 
-// ---------- Screen Glow tab with Interactive 8-Zone Mini-Monitor ----------
-function buildGlow(sec) {
+// ---------- Light ----------
+function buildLight(sec) {
   sec.textContent = '';
   const shapeChips = meta.shapes.map(([id, label]) => chip(label, () => set({ shape: id }), () => S().shape === id));
+  const own = () => !S().useAlbum && !S().rainbow;
   const palChips = meta.palettes.map(([label, a, b]) => chip(label,
-    () => set({ primary: a, secondary: b }),
-    () => !S().rainbow && !S().useAlbum && S().primary.toLowerCase() === a && S().secondary.toLowerCase() === b,
+    () => set({ primary: a, secondary: b, useAlbum: false, rainbow: false }),
+    () => own() && S().primary.toLowerCase() === a && S().secondary.toLowerCase() === b,
     `background:linear-gradient(135deg,${a},${b})`));
-  const albumChip = chip('Match album art', () => set({ useAlbum: true, rainbow: false }), () => S().useAlbum && !S().rainbow, 'background:conic-gradient(#ff6bb5,#4fe3ff,#ffe14f,#ff6bb5)');
-  const rainChip = chip('Rainbow', () => set({ rainbow: true }), () => S().rainbow, 'background:linear-gradient(90deg,#f66,#fc3,#6f9,#4cf,#a6f)');
+  const rainbow = chip('Rainbow', () => set({ rainbow: true }), () => S().rainbow, 'background:linear-gradient(90deg,#f66,#fc3,#6f9,#4cf,#a6f)');
+  const pickOwn = (key) => colorInput(() => S()[key], (v) => set({ [key]: v, useAlbum: false, rainbow: false }));
+  const albumSw = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Match the album cover' });
+  albumSw.addEventListener('change', () => set({ useAlbum: albumSw.checked, rainbow: false }));
+  updaters.push(() => { albumSw.checked = !!S().useAlbum && !S().rainbow; });
 
   // Interactive zone picker container (switches cleanly between 8-zone corners and 4-edge modes)
   const zoneWrap = h('div', { class: 'zone-wrap' });
@@ -604,8 +457,8 @@ function buildGlow(sec) {
   zoneWrap.append(
     h('div', { class: 'zone-monitor' }, zoneScreen, h('div', { class: 'zone-stand' })),
     h('div', { class: 'zone-side' },
-      h('b', { style: 'font-size:13px' }, 'Active screen parts'),
-      h('small', null, 'Click any corner or edge on the monitor to toggle where light glows.'),
+      h('b', null, 'Where it glows'),
+      h('small', null, 'Click a corner or edge to switch it on or off.'),
       zonePresets),
   );
 
@@ -685,30 +538,12 @@ function buildGlow(sec) {
   }
   updaters.push(renderZonePicker);
 
-  const scr = h('div', { class: 'chips' });
-  sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'Screen Glow'), h('p', { class: 'lede' }, 'Volumetric music-reactive light around the exact edges or corners you pick.'))),
-    mod('Optical glow', null,
-      row('Show glow', null, toggle('glow'), false, ico('glow')),
-      row('Keep a soft glow when quiet', null, toggle('idleGlow'), false, ico('sparkle')),
-      row('Style', 'All non-corner glows redesigned as soft volumetric optical effects', h('div', { class: 'chips' }, shapeChips), true, ico('shape')),
-      row('Thickness', 'Expanded range up to 200 px', slider('thickness', { rmin: 1, rmax: 100, min: 1, max: 200, step: 1, unit: 'px' }), false, ico('thickness')),
-      row('Spread', 'How far the light reaches (up to 15×)', slider('glowSize', { rmin: 0.1, rmax: 8, min: 0.05, max: 15, step: 0.05, unit: '×' }), false, ico('spread')),
-      row('Effect reactivity', 'Shared motion & amplitude multiplier across glows & lyrics', slider('effectScale', { rmin: 0.2, rmax: 4, min: 0.1, max: 8, step: 0.05, unit: '×' }), false, ico('bolt'))),
-    mod('Where on screen', 'Choose only the bottom, top + left, corners, or any combination.',
-      h('div', { class: 'row block' }, zoneWrap)),
-    mod('Colour', null,
-      row('Colour source', null, h('div', { class: 'chips' }, albumChip, rainChip, palChips), true, ico('palette')),
-      row('Your own two colours', 'Picking one switches to custom', h('div', { class: 'pair' },
-        colorInput(() => S().primary, (v) => set({ primary: v })), colorInput(() => S().secondary, (v) => set({ secondary: v }))), false, ico('palette'))),
-    mod('Monitors', 'Choose which monitors show glow and weather effects.',
-      row('Show on', null, scr, true, ico('screen'))),
-  );
+  const screens = h('div', { class: 'chips' });
   updaters.push(() => {
     const key = st.displays.map((d) => d.id + d.label).join('|');
-    if (scr.dataset.key !== key) {
-      scr.dataset.key = key; scr.textContent = '';
+    if (screens.dataset.key !== key) {
+      screens.dataset.key = key;
+      screens.textContent = '';
       for (const d of st.displays) {
         const b = h('button', { type: 'button', class: 'chip', onclick: () => {
           const all = st.displays.map((x) => x.id);
@@ -717,38 +552,54 @@ function buildGlow(sec) {
           set({ glowDisplays: next.length === all.length ? null : next });
         } }, d.label);
         b.dataset.id = d.id;
-        scr.append(b);
+        screens.append(b);
       }
     }
     const gd = S().glowDisplays;
-    for (const b of scr.children) b.setAttribute('aria-pressed', String(!Array.isArray(gd) || gd.includes(+b.dataset.id)));
+    for (const b of screens.children) b.setAttribute('aria-pressed', String(!Array.isArray(gd) || gd.includes(+b.dataset.id)));
   });
+
+  sec.append(
+    mod(
+      row('Edge light', null, toggle('glow')),
+      row('Shape', null, h('div', { class: 'chips' }, shapeChips), true)),
+    head('Colour'),
+    mod(
+      row('Match the album cover', null, h('label', { class: 'sw' }, albumSw, h('i'))),
+      row('Your own', null, [pickOwn('primary'), pickOwn('secondary'),
+        h('button', { type: 'button', class: 'btn', onclick: () => set({ useAlbum: true, rainbow: false }) }, 'Reset')]),
+      row('', null, h('div', { class: 'chips' }, rainbow, palChips), true)),
+    head('Size and motion'),
+    mod(
+      row('Thickness', null, slider('thickness', { rmin: 1, rmax: 100, min: 1, max: 200, step: 1, unit: 'px' })),
+      row('Spill', null, slider('glowSize', { rmin: 0.1, rmax: 8, min: 0.05, max: 15, step: 0.05, unit: '\u00d7' })),
+      row('Beat reaction', 'Also moves the lyric effects', slider('effectScale', { rmin: 0.2, rmax: 4, min: 0.1, max: 8, step: 0.05, unit: '\u00d7' })),
+      more(
+        row('Stay softly lit when quiet', null, toggle('idleGlow')),
+        h('div', { class: 'row block' }, zoneWrap),
+        row('Screens with light and weather', null, screens, true))),
+  );
 }
 
-// ---------- Companion (Records, Laser Show, Blob Pet, Visualizers) tab ----------
-function buildRecord(sec) {
+// ---------- Extras: companions and weather ----------
+let extrasView = 'companion';
+function buildExtras(sec) {
   sec.textContent = '';
-  const allDiscs = meta.discStyles || [];
-  const groups = [...new Set(allDiscs.map((s) => s.group || 'Records'))];
-  sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'Companion'), h('p', { class: 'lede' }, 'Spinning vinyl records, concert lasers, a genre-reactive Blob Pet, and studio visualizers.'))),
-  );
+  const comp = h('div'), sky = h('div');
+  const views = [['companion', 'Companion', comp], ['weather', 'Weather', sky]];
+  const picker = h('div', { class: 'seg', role: 'group' });
+  const show = () => views.forEach(([id, , el], i) => {
+    el.hidden = id !== extrasView;
+    picker.children[i].setAttribute('aria-pressed', String(id === extrasView));
+  });
+  picker.append(...views.map(([id, label]) => h('button', { type: 'button', onclick: () => { extrasView = id; show(); } }, label)));
 
-  for (const g of groups) {
-    const note = g === 'Visualizers & Pets' ? 'Audio-reactive animated companions' : 'Six classic spinning record players';
-    sec.append(h('div', { class: 'gal-head' }, h('h2', null, g), h('span', null, note)));
-    const grid = h('div', { class: 'gal g-disc' });
-    for (const ds of allDiscs.filter((x) => (x.group || 'Records') === g)) {
-      const card = h('button', { type: 'button', class: 'card', onclick: () => set({ discStyle: ds.id }) },
-        h('div', { class: 'th-wrap', html: (DISC_THUMBS[ds.id] || (() => T(ds.name)))() }),
-        h('div', { class: 'meta' }, h('b', null, ds.name), h('span', null, ds.desc)),
-        h('div', { class: 'tick' }, '✓'));
-      updaters.push(() => card.setAttribute('aria-pressed', String((S().discStyle || 'vinyl') === ds.id)));
-      grid.append(card);
-    }
-    sec.append(grid);
-  }
+  const discs = meta.discStyles || [];
+  const discGrid = h('div', { class: 'gal' }, discs.map((d) => {
+    const card = cardFor(d.id, d.name, d.desc, DISC_THUMBS[d.id], () => set({ discStyle: d.id, showDisc: true }), () => (S().discStyle || 'vinyl') === d.id);
+    card.classList.add('g-disc');
+    return card;
+  }));
 
   const petHint = h('span', null, 'Uses track genre or live spectral analysis');
   const petRow = row('Blob Pet mood', petHint, h('div', { class: 'chips' },
@@ -758,139 +609,41 @@ function buildRecord(sec) {
     chip('Rock', () => set({ petMood: 'rock' }), () => S().petMood === 'rock'),
     chip('Hip-Hop', () => set({ petMood: 'hiphop' }), () => S().petMood === 'hiphop'),
     chip('Chill', () => set({ petMood: 'chill' }), () => S().petMood === 'chill'),
-  ), true, ico('pet'));
+  ), true);
   updaters.push(() => {
     const np = st.nowPlaying;
     petHint.textContent = np && np.genre ? `Detected genre: ${np.genre} (${np.mood})` : 'Uses track genre metadata or live audio spectrum fallback';
   });
 
-  sec.append(
-    h('div', { style: 'height:18px' }),
-    mod('Companion & size', null,
-      row('Show companion', null, toggle('showDisc'), false, ico('disc')),
+  updaters.push(() => { petRow.hidden = S().discStyle !== 'pet'; });
+  comp.append(
+    mod(
+      row('Show companion', null, toggle('showDisc')),
+      row('Size', null, slider('discSize', { rmin: 48, rmax: 1200, min: 32, max: 2200, step: 1, unit: 'px' })),
       petRow,
-      row('Size', 'Expanded range up to 2200 px', slider('discSize', { rmin: 48, rmax: 1200, min: 32, max: 2200, step: 1, unit: 'px' }), false, ico('size')),
-      row('Rotation', null, slider('discRot', { min: -180, max: 180, step: 1, unit: '°' }), false, ico('rotate'))),
-  );
+      more(row('Rotation', null, slider('discRot', { min: -180, max: 180, step: 1, unit: '\u00b0' })))),
+    discGrid);
+
+  const skyGrid = h('div', { class: 'gal' }, (meta.weatherTypes || []).map(([id, name, desc]) => {
+    const card = cardFor(id, name, desc, WEATHER_THUMBS[id], () => set({ weather: id }), () => (S().weather || 'off') === id);
+    card.classList.add('g-weather');
+    return card;
+  }));
+  sky.append(
+    mod(
+      row('Intensity', null, slider('weatherIntensity', { rmin: 0.2, rmax: 3, min: 0.1, max: 4, step: 0.05, unit: '\u00d7' })),
+      row('React to music', null, toggle('weatherAudio')),
+      more(
+        row('Wind', 'Negative blows left', slider('weatherWind', { rmin: -1.5, rmax: 1.5, min: -1.5, max: 1.5, step: 0.05 })),
+        row('Tint with your colours', null, toggle('weatherTint')))),
+    skyGrid);
+
+  sec.append(h('div', { class: 'tools' }, picker), comp, sky);
+  show();
 }
 
-// ---------- Weather & Atmosphere tab ----------
-function buildWeather(sec) {
-  sec.textContent = '';
-  const list = meta.weatherTypes || [];
-  const grid = h('div', { class: 'gal g-weather' });
-  for (const [id, name, desc] of list) {
-    const card = h('button', { type: 'button', class: 'card', onclick: () => set({ weather: id }) },
-      h('div', { class: 'th-wrap', html: (WEATHER_THUMBS[id] || (() => T(name)))() }),
-      h('div', { class: 'meta' }, h('b', null, name), h('span', null, desc)),
-      h('div', { class: 'tick' }, '✓'));
-    updaters.push(() => card.setAttribute('aria-pressed', String((S().weather || 'off') === id)));
-    grid.append(card);
-  }
-  sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'Weather'), h('p', { class: 'lede' }, 'Ambient atmospheric layers — rain, thunderstorms with lightning, snow, sakura, embers, and shooting stars.'))),
-    grid,
-    h('div', { style: 'height:18px' }),
-    mod('Atmosphere controls', 'Weather automatically sleeps at 0% GPU when your music is paused and faded out.',
-      row('Intensity', 'Particle density & frequency', slider('weatherIntensity', { rmin: 0.2, rmax: 3, min: 0.1, max: 4, step: 0.05, unit: '×' }), false, ico('sparkle')),
-      row('Wind direction', 'Negative blows left, positive blows right', slider('weatherWind', { rmin: -1.5, rmax: 1.5, min: -1.5, max: 1.5, step: 0.05 }), false, ico('wind')),
-      row('React to music', 'Beats trigger gusts, lightning flashes & shooting stars', toggle('weatherAudio'), false, ico('audio')),
-      row('Tint with active colours', 'Blends your glow palette into rain, snow, and lightning', toggle('weatherTint'), false, ico('palette'))),
-  );
-}
-
-// ---------- Layout tab ----------
-function buildLayout(sec) {
-  sec.textContent = '';
-  sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'Layout'), h('p', { class: 'lede' }, 'Where things sit, and how Halo behaves around your windows.'))),
-    mod('Place things on screen', 'Drag the lyrics and companion anywhere, including onto another monitor. Drag the corner handles to resize.',
-      row('Edit layout', 'Or press Ctrl+Alt+L anywhere', h('button', { class: 'btn pri', type: 'button', id: 'edit2', onclick: () => hs.act('toggle-edit') }, 'Edit on screen'), false, ico('move')),
-      row('Lyrics rotation', null, slider('lyricRot', { min: -180, max: 180, step: 1, unit: '°' }), false, ico('rotate')),
-      row('Reset positions', 'Restores lyrics, half-disc edge orbit, and companion positions', h('button', { class: 'btn', type: 'button', onclick: () => hs.act('reset-layout') }, 'Reset'), false, ico('reset'))),
-    mod('Behaviour', null,
-      row('Layer', 'Desktop keeps everything behind your apps', seg('layer', [['desktop', 'Behind apps'], ['top', 'Above apps']]), false, ico('layers')),
-      row('Track-change glass card', 'Show a sleek mini now-playing card for 4.5s on new songs', toggle('trackToast'), false, ico('toast')),
-      row('Fade after pause', 'Seconds of silence before everything fades. 0 keeps it visible.', slider('fadeSec', { rmin: 0, rmax: 60, min: 0, max: 300, step: 1, unit: 's', zero: 'never' }), false, ico('fade')),
-      row('Only react to music', 'Ignore Shorts, Reels and other browser videos', toggle('musicOnly'), false, ico('music'))),
-  );
-}
-
-// ---------- Performance tab ----------
-function buildPerformance(sec) {
-  sec.textContent = '';
-
-  const pState = h('span', { class: 'dpill on' }, h('i'), 'Running');
-  const pPower = h('span', { class: 'dpill' }, h('i'), 'Plugged in');
-  const pEco = h('span', { class: 'dpill' }, h('i'), 'Eco');
-  const pauseBtn = h('button', {
-    class: 'pill-btn pri', type: 'button',
-    onclick: () => hs.act('toggle-pause'),
-  }, 'Pause overlay');
-
-  updaters.push(() => {
-    const rt = st.runtime || {};
-    const reasons = Array.isArray(rt.pauseReasons) ? rt.pauseReasons : [];
-    const total = rt.totalCount || 0;
-    const active = rt.activeCount || 0;
-    if (rt.allPaused) {
-      pState.className = 'dpill warn';
-      pState.lastChild.textContent = reasons.length ? `Paused (${pauseReasonLabel(reasons[0])})` : 'Paused';
-    } else if (reasons.length) {
-      pState.className = 'dpill warn';
-      pState.lastChild.textContent = `${active} of ${total} active (${pauseReasonLabel(reasons[0])})`;
-    } else {
-      pState.className = 'dpill on';
-      pState.lastChild.textContent = total > 1 ? `Active on ${active} of ${total} screens` : 'Active on desktop';
-    }
-    pPower.className = rt.onBattery ? 'dpill warn' : 'dpill';
-    pPower.lastChild.textContent = rt.onBattery ? 'On battery' : 'Plugged in';
-    pEco.style.display = rt.ecoActive ? '' : 'none';
-    pauseBtn.textContent = rt.manualPaused ? 'Resume overlay' : 'Pause overlay';
-    pauseBtn.className = 'pill-btn' + (rt.manualPaused ? ' pri' : '');
-  });
-
-  const banner = h('div', { class: 'desk-banner' },
-    h('div', { class: 'desk-body' },
-      h('b', null, 'Resource & power status'),
-      h('div', { class: 'desk-pills' }, pState, pPower, pEco)),
-    h('div', { class: 'desk-actions' }, pauseBtn));
-
-  const presetChips = h('div', { class: 'chips' },
-    chip('High quality',
-      () => set({ fpsCap: 0, glowQuality: 'high', reducedEffects: false }),
-      () => S().fpsCap === 0 && S().glowQuality === 'high' && !S().reducedEffects),
-    chip('Balanced',
-      () => set({ fpsCap: 60, glowQuality: 'medium', reducedEffects: false }),
-      () => S().fpsCap === 60 && S().glowQuality === 'medium' && !S().reducedEffects),
-    chip('Low-end / Eco',
-      () => set({ fpsCap: 30, glowQuality: 'low', reducedEffects: true, pauseFullscreen: true, pauseMaximized: true }),
-      () => S().fpsCap === 30 && S().glowQuality === 'low' && !!S().reducedEffects),
-  );
-
-  sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'Performance'), h('p', { class: 'lede' }, 'Tune CPU, GPU, and battery usage for low-end PCs, laptops, and gaming.'))),
-    banner,
-    mod('Quick presets', 'Choose a baseline profile or customize individual controls below.',
-      row('Quality profile', null, presetChips, true, ico('bolt'))),
-    mod('Smart pausing', 'Hidden overlays stop drawing, drop to 0% GPU, and slow down background checks.',
-      row('Pause in fullscreen apps', 'Turns off the overlay when a fullscreen game or video covers the screen', toggle('pauseFullscreen'), false, ico('fullscreen')),
-      row('Pause behind maximized apps', 'Pauses desktop view when a maximized window completely covers the screen (Behind apps mode)', toggle('pauseMaximized'), false, ico('maximize')),
-      row('On battery power', 'Eco mode caps FPS to 30 and uses Lite effects when unplugged', seg('batteryMode', [['off', 'Keep running'], ['eco', 'Eco mode'], ['pause', 'Pause']]), true, ico('battery'))),
-    mod('Rendering & audio', 'Lower frame rates and Lite mode save significant CPU and GPU on integrated graphics.',
-      row('Frame rate limit', 'Lower caps reduce GPU and CPU work on high-refresh monitors', seg('fpsCap', [[20, '20 fps'], [30, '30 fps'], [60, '60 fps'], [0, 'Native']]), true, ico('fps')),
-      row('Glow resolution', 'Scales the edge glow canvas before stretching it across the screen', seg('glowQuality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]), false, ico('resolution')),
-      row('Reduced effects (Lite mode)', 'Disables heavy blurs, drop shadows, and extra shader passes', toggle('reducedEffects'), false, ico('lite')),
-      row('Audio-reactive effects', 'Turn off to stop system loopback audio capture and save CPU', toggle('audioReactive'), false, ico('audio'))),
-    mod('Memory & sleep', 'Closing this Settings window releases its memory immediately. Idle overlays automatically sleep at 0% GPU once faded out.'),
-  );
-}
-
-// ---------- General tab ----------
-function buildGeneral(sec) {
+// ---------- App ----------
+function buildApp(sec) {
   sec.textContent = '';
   const ver = h('span', null, '');
   const upHint = h('span', null, 'Up to date');
@@ -920,83 +673,83 @@ function buildGeneral(sec) {
     else { upHint.textContent = `Halo v${st.version} \u00b7 GitHub Releases`; upBtn.textContent = 'Check for updates'; }
   });
 
-  const upRow = h('div', { class: 'row has-ico' },
-    ico('update'),
-    h('div', { class: 'lab up-wrap' }, 'GitHub updates', upHint, upBar),
-    h('div', { class: 'ctl' }, upBtn));
+  const updates = st.storeBuild
+    ? mod(row('Updates', 'Handled by the Microsoft Store'))
+    : mod(
+      row('Update automatically', 'From GitHub releases, checksum verified', toggle('autoUpdate')),
+      h('div', { class: 'row' }, h('div', { class: 'lab' }, upHint, upBar), h('div', { class: 'ctl' }, upBtn)));
 
-  const updatesMod = st.storeBuild
-    ? mod('Updates', 'Updates are managed automatically by the Microsoft Store.')
-    : mod('Updates', 'Checks tagged releases on github.com/arvgdhi/HaloVisual and verifies SHA-256 checksums before installing.',
-      row('Auto-update from GitHub', 'Download verified tagged releases in the background and notify when ready', toggle('autoUpdate'), false, ico('sparkle')),
-      upRow);
+  const quality = h('div', { class: 'chips' },
+    chip('Best looking', () => set({ fpsCap: 0, glowQuality: 'high', reducedEffects: false }),
+      () => S().fpsCap === 0 && S().glowQuality === 'high' && !S().reducedEffects),
+    chip('Balanced', () => set({ fpsCap: 60, glowQuality: 'medium', reducedEffects: false }),
+      () => S().fpsCap === 60 && S().glowQuality === 'medium' && !S().reducedEffects),
+    chip('Light on the PC', () => set({ fpsCap: 30, glowQuality: 'low', reducedEffects: true, pauseFullscreen: true, pauseMaximized: true }),
+      () => S().fpsCap === 30 && S().glowQuality === 'low' && !!S().reducedEffects));
 
   sec.append(
-    h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'General'), h('p', { class: 'lede' }, st.storeBuild ? 'Startup, privacy, shortcuts and quitting.' : 'Startup, verified GitHub updates, privacy, shortcuts and quitting.'))),
-    mod('Startup', null,
-      row('Start Halo with Windows', st.packaged ? null : 'Available in the installed version (npm run dist)', toggle('startWithWindows', !st.packaged), false, ico('power')),
-      row('Start minimized to tray', 'Launch directly in the background without opening this window', toggle('startMinimized'), false, ico('screen'))),
-    updatesMod,
-    mod('Privacy & network', 'Halo collects zero analytics or telemetry. Loopback audio stays local and the microphone is never used.',
-      row('Online lyrics & cover art', 'Send song title and artist to LRCLIB and iTunes fallback (turn off for 100% offline use)', toggle('onlineLookups'), false, ico('music'))),
-    mod('Shortcuts', 'These work from anywhere in Windows.',
-      row('Edit layout on screen', null, h('kbd', null, 'Ctrl + Alt + L'), false, ico('keyboard')),
-      row('Pause / resume overlay', null, h('kbd', null, 'Ctrl + Alt + P'), false, ico('keyboard')),
-      row('Quit Halo', null, h('kbd', null, 'Ctrl + Alt + Q'), false, ico('keyboard')),
-      row('Leave edit mode', null, h('kbd', null, 'Esc'), false, ico('keyboard'))),
-    mod('About', 'MIT License \u00b7 Lyrics from LRCLIB, covers from Windows with an iTunes fallback \u00b7 UI font Google Sans (SIL OFL). Independent open-source project, not affiliated with Microsoft, Spotify, Apple, or Google.',
-      row(ver, null, h('button', { class: 'btn danger', type: 'button', onclick: () => hs.act('quit') }, 'Quit Halo'), false, ico('info'))),
+    head('Full-screen player'),
+    mod(
+      row('Keep the screen awake', 'While music plays in the player', toggle('playerKeepAwake')),
+      row('Cover art, light and controls', 'Ctrl+Alt+N', h('button', { class: 'btn pri', type: 'button', onclick: () => hs.act('open-player') }, 'Open player'))),
+    head('Desktop'),
+    mod(
+      row('Layer', null, seg('layer', [['desktop', 'Behind apps'], ['top', 'Above apps']])),
+      row('Now-playing card on new songs', null, toggle('trackToast')),
+      row('Hide after pause', '0 keeps everything visible', slider('fadeSec', { rmin: 0, rmax: 60, min: 0, max: 300, step: 1, unit: 's', zero: 'never' })),
+      row('Only react to music', 'Ignores videos in your browser', toggle('musicOnly')),
+      row('Put everything back', 'Resets lyric and companion positions', h('button', { class: 'btn', type: 'button', onclick: () => hs.act('reset-layout') }, 'Reset positions'))),
+    head('Performance'),
+    mod(
+      row('', null, quality, true),
+      more(
+        row('Pause under fullscreen apps', null, toggle('pauseFullscreen')),
+        row('Pause under maximised apps', null, toggle('pauseMaximized')),
+        row('On battery', null, seg('batteryMode', [['off', 'Keep running'], ['eco', 'Eco'], ['pause', 'Pause']])),
+        row('Frame rate', null, seg('fpsCap', [[20, '20'], [30, '30'], [60, '60'], [0, 'Native']])),
+        row('Light resolution', null, seg('glowQuality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])),
+        row('Fewer effects', 'Turns off heavy blurs and shadows', toggle('reducedEffects')),
+        row('Listen to the music', 'Off stops audio capture', toggle('audioReactive')))),
+    head('Startup and privacy'),
+    mod(
+      row('Start with Windows', st.packaged ? null : 'Needs the installed version', toggle('startWithWindows', !st.packaged)),
+      row('Start in the tray', null, toggle('startMinimized')),
+      row('Online lyrics and cover art', 'Sends title and artist to LRCLIB and iTunes', toggle('onlineLookups'))),
+    head('Updates'),
+    updates,
+    head('Shortcuts'),
+    mod(
+      row('Move and resize', null, h('kbd', null, 'Ctrl + Alt + L')),
+      row('Full-screen player', null, h('kbd', null, 'Ctrl + Alt + N')),
+      row('Pause or resume', null, h('kbd', null, 'Ctrl + Alt + P')),
+      row('Quit', null, h('kbd', null, 'Ctrl + Alt + Q'))),
+    mod(row(ver, 'MIT licence. Not affiliated with Microsoft, Spotify, Apple or Google.', h('button', { class: 'btn danger', type: 'button', onclick: () => hs.act('quit') }, 'Quit Halo'))),
   );
 }
 
-// ---------- Live Now-Playing Sidebar Deck & Dynamic Ambient Accent ----------
+// ---------- header ----------
 function syncShell() {
   const s = S();
-  document.documentElement.style.setProperty('--ui-c1', s.primary || '#7c5cff');
-  document.documentElement.style.setProperty('--ui-c2', s.secondary || '#ff4fa3');
-  if ($('brand-ver')) $('brand-ver').textContent = `v${st.version} · Halo Studio`;
-
-  const card = $('np-card'), art = $('np-art'), title = $('np-title'), sub = $('np-sub'), genre = $('np-genre');
-  if (card && st.nowPlaying) {
-    card.classList.toggle('playing', !!st.nowPlaying.playing);
-    title.textContent = st.nowPlaying.title || 'Unknown track';
-    sub.textContent = st.nowPlaying.artist || (st.nowPlaying.playing ? 'Playing' : 'Paused');
-    if (st.nowPlaying.genre) {
-      genre.textContent = st.nowPlaying.genre;
-      genre.style.display = 'inline-block';
-    } else {
-      genre.style.display = 'none';
-    }
-  } else if (card) {
-    card.classList.remove('playing');
-    title.textContent = 'Nothing playing';
-    sub.textContent = 'Play music to sync';
-    genre.style.display = 'none';
-  }
-  if (art) {
-    if (st.art && /^[A-Za-z0-9+/=]+$/.test(st.art)) {
-      art.style.backgroundImage = `url("data:image/jpeg;base64,${st.art}")`;
-      art.textContent = '';
-    } else {
-      art.style.backgroundImage = '';
-      art.textContent = '♪';
-    }
-  }
+  const root = document.documentElement.style;
+  root.setProperty('--ui-c1', s.primary || '#7c5cff');
+  root.setProperty('--ui-c2', s.secondary || '#ff4fa3');
+  const np = st.nowPlaying;
+  $('np-title').textContent = np ? np.title || 'Unknown track' : 'Nothing playing';
+  $('np-sub').textContent = np ? [np.artist, np.genre].filter(Boolean).join(', ') || (np.playing ? 'Playing' : 'Paused') : 'Play some music and Halo follows along';
+  const url = st.art && /^[A-Za-z0-9+/=]+$/.test(st.art) ? `url("data:image/jpeg;base64,${st.art}")` : '';
+  $('np-art').style.backgroundImage = url;
+  $('np-art').textContent = url ? '' : '\u266a';
+  $('wash').style.backgroundImage = url;
+  const rt = st.runtime || {};
+  $('pause').textContent = rt.manualPaused ? 'Resume' : 'Pause';
+  $('edit').textContent = st.editMode ? 'Done moving' : 'Move & resize';
+  $('edit').classList.toggle('ok', !!st.editMode);
 }
 
 // ---------- shell ----------
 function sync() {
   syncShell();
   for (const u of updaters) u();
-  const on = !!st.editMode;
-  const b = $('edit');
-  const bSpan = b.querySelector('span');
-  if (bSpan) bSpan.textContent = on ? 'Done editing' : 'Edit on screen';
-  b.classList.toggle('on', on);
-  $('editnote').textContent = on ? 'Drag on your screen · Esc or Ctrl+Alt+L to finish' : 'Ctrl+Alt+L to arrange · Ctrl+Alt+P to pause';
-  const e2 = $('edit2');
-  if (e2) e2.textContent = on ? 'Done editing' : 'Edit on screen';
 }
 function fillFonts() {
   if (!localFontsTried || !fontNames.length) fontNames = meta.fonts.slice();
@@ -1005,25 +758,23 @@ function fillFonts() {
 function showTab(name) {
   for (const s of document.querySelectorAll('main > section')) s.classList.toggle('show', s.id === 'tab-' + name);
   for (const n of document.querySelectorAll('.nav')) { if (n.dataset.tab === name) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current'); }
-  const sec = $('tab-' + name);
-  if (sec && sec.parentElement) sec.parentElement.scrollTop = 0;
+  document.querySelector('main').scrollTop = 0;
   try { sessionStorage.setItem('tab', name); } catch { /* ignore */ }
 }
 function build() {
   updaters.length = 0;
   buildStyles($('tab-styles'));
-  buildLyrics($('tab-lyrics'));
-  buildGlow($('tab-glow'));
-  buildRecord($('tab-record'));
-  buildWeather($('tab-weather'));
-  buildLayout($('tab-layout'));
-  buildPerformance($('tab-performance'));
-  buildGeneral($('tab-general'));
+  buildText($('tab-text'));
+  buildLight($('tab-light'));
+  buildExtras($('tab-extras'));
+  buildApp($('tab-app'));
   fillFonts();
   sync();
 }
 document.querySelectorAll('.nav').forEach((n) => n.addEventListener('click', () => showTab(n.dataset.tab)));
 $('edit').addEventListener('click', () => hs.act('toggle-edit'));
+$('pause').addEventListener('click', () => hs.act('toggle-pause'));
+$('player').addEventListener('click', () => hs.act('open-player'));
 
 hs.init().then(({ meta: m, state }) => {
   meta = m; st = state;
