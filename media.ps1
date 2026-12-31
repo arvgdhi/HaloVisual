@@ -79,6 +79,37 @@ function Get-Thumbnail($props) {
     }
 }
 
+# "ctl|<command>|<milliseconds>|<session key>" from the full-screen player
+function Invoke-Control([string]$line) {
+    $parts = $line.Split([char[]]'|', 4)
+    if ($parts.Count -lt 4) { return }
+    $cmd = $parts[1]; $ms = [int64]$parts[2]; $key = $parts[3]
+    foreach ($x in $mgr.GetSessions()) {
+        try {
+            $props = Await ($x.TryGetMediaPropertiesAsync()) $propsType
+            if ("$($x.SourceAppUserModelId)|$($props.Artist)|$($props.Title)" -ne $key) { continue }
+            $op = $null
+            if ($cmd -eq 'toggle') { $op = $x.TryTogglePlayPauseAsync() }
+            elseif ($cmd -eq 'next') { $op = $x.TrySkipNextAsync() }
+            elseif ($cmd -eq 'prev') { $op = $x.TrySkipPreviousAsync() }
+            else {
+                $tl = $x.GetTimelineProperties()
+                $pos = $tl.Position
+                if ($x.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing') { $pos += ([DateTimeOffset]::UtcNow - $tl.LastUpdatedTime) }
+                $target = if ($cmd -eq 'seek') { $tl.StartTime.TotalMilliseconds + $ms }
+                          elseif ($cmd -eq 'back') { $pos.TotalMilliseconds - 15000 }
+                          else { $pos.TotalMilliseconds + 15000 }
+                $target = [Math]::Max($tl.StartTime.TotalMilliseconds, [Math]::Min($tl.EndTime.TotalMilliseconds, $target))
+                $op = $x.TryChangePlaybackPositionAsync([int64]($target * 10000))
+            }
+            $null = Await $op ([bool])
+            return
+        } catch {
+            [Console]::Error.WriteLine("control: $($_.Exception.Message)")
+        }
+    }
+}
+
 $mgrType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]
 $mgr = Await ($mgrType::RequestAsync()) $mgrType
 $propsType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]
@@ -96,6 +127,8 @@ while ($true) {
             $idle = $true
         } elseif ($cmdLine -eq 'idle:0') {
             $idle = $false
+        } elseif ($cmdLine.StartsWith('ctl|')) {
+            Invoke-Control $cmdLine
         }
     }
     if ([HaloStdin]::Eof) { break }

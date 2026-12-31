@@ -129,131 +129,162 @@
 
   const fontFor = (S) => `'${S.font}', 'Segoe UI', sans-serif`;
 
+  // ---------- line icons for the styles that pair words with pictures ----------
+  const ART = {
+    clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3.5 2',
+    heart: 'M12 20S3.5 15 3.5 8.8C3.5 6 5.6 4.5 7.8 4.5c1.8 0 3.3 1 4.2 2.6c.9-1.6 2.4-2.6 4.2-2.6c2.2 0 4.3 1.5 4.3 4.3C20.5 15 12 20 12 20z',
+    flame: 'M12 21c-3.8 0-6.5-2.5-6.5-6.2C5.5 10 10 8.500 10.500 3c3.500 2 8 6.500 8 11.800c0 3.700-2.700 6.200-6.500 6.200zM12 21c-1.700 0-2.800-1.200-2.800-2.900c0-2 2.800-3.600 2.800-5.600c1.800 1.400 2.800 3.600 2.800 5.600c0 1.700-1.100 2.900-2.800 2.900z',
+    sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v2.500M12 19.500V22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M2 12h2.500M19.500 12H22M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800',
+    moon: 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z',
+    star: 'M12 3l2.700 5.800l6.300.700l-4.700 4.300l1.300 6.200L12 16.800L6.400 20l1.300-6.200L3 9.500l6.300-.700z',
+    music: 'M9 18V5l11-2v13M9 18a3 2.500 0 1 1-6 0a3 2.500 0 0 1 6 0M20 16a3 2.500 0 1 1-6 0a3 2.500 0 0 1 6 0',
+    mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21',
+    eye: 'M2.500 12S6 5.500 12 5.500S21.500 12 21.500 12S18 18.500 12 18.500S2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
+    drop: 'M12 3s6.500 7.200 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10.200 12 3 12 3z',
+    wave: 'M2 9c2.500-3 5-3 7.500 0s5 3 7.500 0s3.500-2.200 5-1.500M2 16c2.500-3 5-3 7.500 0s5 3 7.500 0s3.500-2.200 5-1.500',
+    home: 'M3.500 11L12 4l8.500 7M6 9.500V20h12V9.500M10 20v-5.500h4V20',
+    car: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2.500M17 16v2.500M7.500 14h.100M16.500 14h.100',
+    coin: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M14.500 9c-.600-1-1.500-1.500-2.600-1.500c-1.500 0-2.600.900-2.600 2.100c0 3 5.400 1.600 5.400 4.700c0 1.300-1.200 2.200-2.800 2.200c-1.200 0-2.300-.600-2.800-1.600M12 5.800v12.400',
+    gem: 'M7 4h10l4 5.500L12 21L3 9.500zM3 9.500h18M9.500 9.500L12 21l2.500-11.500L12 4z',
+    smile: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 14.500c2.200 2.500 5.800 2.500 8 0M9 9.500h.100M15 9.500h.100',
+    cloud: 'M7 18.500a4.500 4.500 0 0 1-.400-9A6 6 0 0 1 18 10a4.300 4.300 0 0 1-.500 8.500z',
+    bulb: 'M9 17.500h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.700.600.500 1.600.500 1.600h6s-.200-1 .500-1.600A6 6 0 0 0 12 3z',
+    phone: 'M7 3h10v18H7zM11 18h2',
+    crown: 'M4 18h16M4 18L3 7l5 4l4-6l4 6l5-4l-1 11',
+    bolt: 'M13 2L5 13.500h6L10 22l9-12.500h-6z',
+    snow: 'M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9 4.500l3 2.500l3-2.500M9 19.500l3-2.500l3 2.500',
+    flower: 'M12 9.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5M12 9.500C8 2 16 2 12 9.500M14.500 12C22 8 22 16 14.500 12M12 14.500C16 22 8 22 12 14.500M9.500 12C2 16 2 8 9.500 12',
+    city: 'M3 21V9h6v12M9 21V3h7v18M16 21v-9h5v9M2 21h20M12 7h1M12 11h1M12 15h1',
+    send: 'M21 3L10.500 13.500M21 3l-6.500 18l-4-7.500L3 9.500z',
+    key: 'M14.500 4a5.500 5.500 0 1 0 0 11a5.500 5.500 0 0 0 0-11M10.500 13.500L3 21M6 18l2.500 2.500',
+    moonz: 'M5 6h6l-6 7h6M14 11h5l-5 6h5',
+    hand: 'M8 13V5.500a1.500 1.500 0 0 1 3 0V11V4a1.500 1.500 0 0 1 3 0v7V5.500a1.500 1.500 0 0 1 3 0V13a7 7 0 0 1-7 8c-3 0-4.500-2-6.500-6.500c-.500-1.500 1.500-2.500 2.500-.500z',
+  };
+  const ART_WORDS = {
+    clock: 'wait minute second hour time clock forever', heart: 'love heart broken kiss alive baby', flame: 'fire burn flame hot',
+    sun: 'sun sunshine day morning summer beach paradise island', moon: 'moon tonight night midnight dream', star: 'star stars wish magic shine glow sparkle heaven angel high space',
+    music: 'music song guitar rock drum piano radio dance party', mic: 'sing voice shout whisper secret', eye: 'eye look see watch',
+    drop: 'water rain tear cry blood drink wine beer coffee tea', wave: 'sea ocean wave boat', home: 'home house door bed room', car: 'car drive road train',
+    coin: 'money cash dollar gold', gem: 'diamond ring', smile: 'smile laugh face happy', cloud: 'sky cloud wind', bulb: 'light mind brain truth', phone: 'phone call',
+    crown: 'crown king queen', bolt: 'thunder lightning storm fight', snow: 'snow ice cold winter', flower: 'flower rose pink spring life tree forest fall',
+    city: 'city town world earth', send: 'fly free wing bird plane rocket goodbye', key: 'key lock', moonz: 'sleep tired', hand: 'hand hello hi peace pray god',
+  };
+  const WORD_ART = {};
+  for (const [name, words] of Object.entries(ART_WORDS)) for (const w of words.split(' ')) WORD_ART[w] = name;
+  function artFor(raw) {
+    const w = String(raw).toLowerCase().replace(/[^a-z]/g, '');
+    if (!w) return '';
+    if (WORD_ART[w]) return WORD_ART[w];
+    for (const suf of ['s', 'es', 'ing', 'ed', 'er', 'ly', 'y']) {
+      if (w.length > suf.length + 2 && w.endsWith(suf)) {
+        const s = w.slice(0, -suf.length);
+        for (const c of [s, s + 'e', s.slice(0, -1)]) if (WORD_ART[c]) return WORD_ART[c];
+      }
+    }
+    return '';
+  }
+  function icon(name, parent, cls = 'li') {
+    const s = sv('svg', { viewBox: '0 0 24 24', class: cls }, parent);
+    sv('path', { d: ART[name] || ART.music }, s);
+    return s;
+  }
+  const lineArt = (ws) => { for (const w of ws) { const a = artFor(w.text); if (a) return a; } return ''; };
+
+  // Shared bits: rebuild only when the line, box or type settings change
+  function watcher(env) {
+    let sig = '';
+    return (idx) => {
+      const S = env.S();
+      const next = [idx, env.W(), env.H(), S.fontSize, S.font, S.bold, S.lyricAlign, env.paletteSig()].join('|');
+      if (next === sig) return false;
+      sig = next;
+      return true;
+    };
+  }
+  // shrink an element until it fits inside w x h
+  function fitInto(el, w, h, max = 1) {
+    const s = Math.min(max, w / Math.max(1, el.offsetWidth), h / Math.max(1, el.offsetHeight));
+    el.style.setProperty('--fit', s.toFixed(3));
+  }
+  const phrases = (ws, size) => {
+    const out = [];
+    for (let i = 0; i < ws.length;) {
+      let take = Math.min(size, ws.length - i);
+      if (ws.length - i - take === 1) take = take > 2 ? take - 1 : take + 1; // never strand one word
+      out.push(ws.slice(i, i + take));
+      i += take;
+    }
+    return out;
+  };
+  const activeAt = (list, pos) => {
+    let at = -1;
+    for (let i = 0; i < list.length; i++) if (pos >= list[i]) at = i;
+    return at;
+  };
+
   // ======================================================================
   // Kinetic type
   // ======================================================================
 
-  // Ship (Words on a Wall): normal-flow flex rows on a gently tilted 3D poster wall so words never clash
+  // Wall: the song on one rising wall, each word popping up bold, letter by letter
   SC.ship = (root, env) => {
-    root.classList.add('sc-ship');
-    const wall = mk('div', 'wall', root);
-    const track = mk('div', 'wall-track', wall);
+    root.classList.add('sc-wall');
+    const track = mk('div', 'wtrack', root);
     const rows = new Map();
-    let lastFs = '', lastWallTf = '', lastAlign = '', lastTrackTf = '';
-    let trackY = 0, placed = false, lastNow = 0, lastPalSig = '';
-
-    function ensure(i) {
+    let y = 0, placed = false, last = 0, style = '';
+    function row(i) {
       if (rows.has(i)) return rows.get(i);
       const ws = lineWords(env.L, i);
-      const base = lineWordOffset(env.L, i);
       let r = null;
       if (ws.length) {
-        const el = mk('div', 'row', track);
-        el.dataset.idx = String(i);
-        r = {
-          el, i, settled: false, lastOpa: '',
-          words: ws.map((w, k) => {
-            const sp = mk('span', 'w', el, w.text);
-            const seq = base + k;
-            sp.style.setProperty('--w-on', getWordCol(env, seq, 1));
-            return { el: sp, seq, start: w.start, end: w.end, lastTf: '', lastOpa: '', lastHot: null };
-          }),
-        };
+        const el = document.createElement('div');
+        el.className = 'wrow';
+        el.dataset.i = i;
+        const base = lineWordOffset(env.L, i);
+        const words = ws.map((w, k) => {
+          const sp = mk('span', 'ww', el, '');
+          sp.style.setProperty('--on', env.wordColor(base + k, 1));
+          const step = Math.min(55, Math.max(18, (w.end - w.start) / Math.max(1, w.text.length) * 0.8));
+          return { chars: [...w.text].map((ch, c) => ({ el: mk('i', '', sp, ch), at: w.start + c * step, on: null })) };
+        });
+        let before = null;
+        for (const c of track.children) if (+c.dataset.i > i) { before = c; break; }
+        track.insertBefore(el, before);
+        r = { el, words };
       }
       rows.set(i, r);
       return r;
     }
-
     return {
       update(pos, now, idx) {
         const S = env.S(), H = env.H();
-        const fxScale = S.effectScale || 1;
-        const dt = lastNow ? Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000)) : 0.016;
-        lastNow = now;
-
-        const fs = Math.max(12, Math.min(S.fontSize * 1.12, H * 0.58)).toFixed(1) + 'px';
-        if (fs !== lastFs) { lastFs = fs; root.style.fontSize = fs; }
-        const just = S.lyricAlign === 'left' ? 'flex-start' : S.lyricAlign === 'right' ? 'flex-end' : 'center';
-        if (just !== lastAlign) { lastAlign = just; root.style.setProperty('--ship-just', just); }
-
-        const palSig = env.paletteSig ? env.paletteSig() : '';
-        if (palSig !== lastPalSig) {
-          lastPalSig = palSig;
-          for (const r of rows.values()) {
-            if (!r) continue;
-            for (const w of r.words) w.el.style.setProperty('--w-on', getWordCol(env, w.seq, 1));
-          }
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
+        last = now;
+        const sig = [S.fontSize, H, env.paletteSig(), env.W()].join('|');
+        if (sig !== style) {
+          style = sig;
+          root.style.fontSize = Math.max(14, Math.min(S.fontSize * 1.5, H * 0.22)) + 'px';
+          track.textContent = ''; rows.clear(); placed = false;
         }
-
-        const wtf = `rotateY(${(Math.sin(now / 2800) * 6.5).toFixed(2)}deg) rotateX(${(2 + Math.cos(now / 3600) * 3.5).toFixed(2)}deg)`;
-        if (wtf !== lastWallTf) { lastWallTf = wtf; wall.style.transform = wtf; }
-
-        const minI = Math.max(0, idx - 4);
-        const maxI = Math.min(env.L.length - 1, idx + 1);
-        for (const [i, r] of rows) {
-          if (i < minI || i > maxI) {
-            if (r) r.el.remove();
-            rows.delete(i);
-          }
-        }
-        // Keep rows mounted in strictly ascending order for overlap-free flex flow
-        for (let i = minI; i <= maxI; i++) {
-          const had = rows.has(i);
-          const r = ensure(i);
+        const lo = Math.max(0, idx - 4), hi = Math.min(env.L.length - 1, Math.max(0, idx) + 3);
+        for (const [i, r] of rows) if (i < lo || i > hi) { if (r) r.el.remove(); rows.delete(i); }
+        for (let i = lo; i <= hi; i++) {
+          const r = row(i);
           if (!r) continue;
-          if (!had) {
-            let beforeEl = null;
-            for (const ch of track.children) {
-              if (+ch.dataset.idx > i) { beforeEl = ch; break; }
-            }
-            if (beforeEl) track.insertBefore(r.el, beforeEl);
-            else track.appendChild(r.el);
-          }
-          const d = i - idx;
-          const isCur = d === 0;
-          r.el.classList.toggle('cur', isCur);
-          const ropa = isCur ? '1' : d === -1 ? '0.52' : d === -2 ? '0.28' : d === 1 ? '0.32' : '0.16';
-          if (ropa !== r.lastOpa) { r.lastOpa = ropa; r.el.style.opacity = ropa; }
-
-          if (d !== 0 && r.settled && d < 0) continue;
-          let allDone = true;
+          r.el.dataset.state = i < idx ? 'past' : i === idx ? 'now' : 'next';
+          if (i !== idx) continue;
           for (const w of r.words) {
-            if (d < 0) {
-              if (w.lastTf !== 'none') { w.lastTf = 'none'; w.el.style.transform = 'none'; }
-              if (w.lastOpa !== '1') { w.lastOpa = '1'; w.el.style.opacity = '1'; }
-              if (w.lastHot !== false) { w.lastHot = false; w.el.classList.remove('hot'); }
-            } else if (d > 0) {
-              if (w.lastTf !== 'translate3d(0,0.2em,-24px)') { w.lastTf = 'translate3d(0,0.2em,-24px)'; w.el.style.transform = w.lastTf; }
-              if (w.lastOpa !== '0.65') { w.lastOpa = '0.65'; w.el.style.opacity = '0.65'; }
-              if (w.lastHot !== false) { w.lastHot = false; w.el.classList.remove('hot'); }
-              allDone = false;
-            } else {
-              const t = pos - w.start;
-              if (t < 650) allDone = false;
-              const e = t < 0 ? 0 : easeOutCubic(clamp01(t / 340));
-              const pop = t < 0 ? 0 : Math.exp(-t / 150) * 0.14 * Math.min(2.2, fxScale);
-              const hot = pos >= w.start && pos < w.end + 140;
-              if (hot !== w.lastHot) { w.lastHot = hot; w.el.classList.toggle('hot', hot); }
-              const tf = t < 0
-                ? 'translate3d(0, 0.36em, 90px) scale(0.92)'
-                : `translate3d(0, ${((1 - e) * 0.36).toFixed(3)}em, ${((1 - e) * 90).toFixed(0)}px) scale(${(1 + pop).toFixed(3)})`;
-              const opa = t < 0 ? '0.16' : (0.16 + 0.84 * clamp01(t / 120)).toFixed(2);
-              if (tf !== w.lastTf) { w.lastTf = tf; w.el.style.transform = tf; }
-              if (opa !== w.lastOpa) { w.lastOpa = opa; w.el.style.opacity = opa; }
+            for (const c of w.chars) {
+              const on = pos >= c.at;
+              if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); }
             }
           }
-          r.settled = allDone;
         }
-
-        // Smoothly center the active row vertically inside the wall viewport
-        const curRow = rows.get(idx);
-        const targetY = curRow
-          ? H * 0.54 - (curRow.el.offsetTop + curRow.el.offsetHeight * 0.5)
-          : H * 0.45;
-        if (!placed) { trackY = targetY; placed = true; }
-        else trackY += (targetY - trackY) * (1 - Math.exp(-dt * 7.5));
-        const ttf = `translate3d(0, ${trackY.toFixed(1)}px, 0)`;
-        if (ttf !== lastTrackTf) { lastTrackTf = ttf; track.style.transform = ttf; }
+        const cur = rows.get(idx);
+        const target = cur ? H * 0.5 - (cur.el.offsetTop + cur.el.offsetHeight / 2) : placed ? y : H * 0.5;
+        if (!placed) { y = target; placed = !!cur; }
+        else y += (target - y) * (1 - Math.exp(-dt * 6));
+        track.style.transform = `translateY(${y.toFixed(1)}px)`;
       },
     };
   };
@@ -600,79 +631,114 @@
   SC.fisheye = fisheyeScene(false);
   SC.fisheyeVisual = fisheyeScene(true);
 
-  // Visual: a centred stack, small italic / huge / boxed, with an icon for every word that has one
+  // Visual: a centred stack built around the line's biggest word, with a drawn icon
   SC.visual = (root, env) => {
     root.classList.add('sc-visual');
-    let built = -9, words = [], box = null, fitSig = '', pill = null;
+    const changed = watcher(env);
+    let words = [];
     function build(idx) {
-      root.textContent = ''; words = []; box = null; fitSig = ''; pill = null;
+      root.textContent = ''; words = [];
       const ws = lineWords(env.L, idx);
       if (!ws.length) return;
-      box = mk('div', 'vbox', root);
-      const n = ws.length;
-      let groups;
-      if (n <= 3) groups = ws.map((w) => [w]);
-      else {
-        const rc = n <= 6 ? 3 : 4, b = Math.floor(n / rc), x = n % rc;
-        groups = []; let p = 0;
-        for (let r = 0; r < rc; r++) { const take = b + (r < x ? 1 : 0); groups.push(ws.slice(p, p + take)); p += take; }
-      }
-      const roles = groups.length === 1 ? ['huge'] : groups.length === 2 ? ['huge', 'box']
-        : groups.length === 3 ? ['small', 'huge', 'box'] : ['small', 'huge', 'box', 'mid'];
+      const S = env.S();
+      root.style.fontSize = S.fontSize + 'px';
+      const box = mk('div', 'vbox', root);
+      // the longest word is the headline; what comes before and after wraps around it
+      let hero = 0;
+      ws.forEach((w, i) => { if (w.text.length > ws[hero].text.length) hero = i; });
+      const art = lineArt(ws);
+      const groups = [['vlead', ws.slice(0, hero), 0], ['vhero', [ws[hero]], hero], ['vtail', ws.slice(hero + 1), hero + 1]];
       const base = lineWordOffset(env.L, idx);
-      let wCursor = 0;
-      groups.forEach((g, gi) => {
-        const row = mk('div', 'vrow ' + roles[gi], box);
-        const inner = roles[gi] === 'box' ? mk('span', 'vpill', row) : row;
-        if (roles[gi] === 'box') pill = { el: inner, start: g[0].start, lastTf: '', lastOpa: '' };
-        for (const w of g) {
-          const sp = mk('span', 'vw', inner);
-          const seq = base + wCursor++;
-          const txt = mk('span', 'vt', sp, w.text);
-          if (roles[gi] !== 'box') txt.style.color = getWordCol(env, seq, 1);
-          const ic = iconFor(w.text);
-          if (ic) mk('span', 'vi', sp, ic);
-          words.push({ el: sp, txt, seq, inBox: roles[gi] === 'box', start: w.start, lastTf: '', lastOpa: '' });
-        }
-      });
+      if (art) icon(art, mk('div', 'vicon', box));
+      for (const [cls, list, from] of groups) {
+        if (!list.length) continue;
+        const row = mk('div', cls, box);
+        list.forEach((w, k) => {
+          const sp = mk('span', 'vw', row, w.text);
+          if (cls === 'vhero') sp.style.color = env.wordColor(base + from + k, 1);
+          words.push({ el: sp, start: w.start, on: null });
+        });
+      }
+      const pic = box.querySelector('.vicon');
+      if (pic) words.push({ el: pic, start: ws[hero].start, on: null });
+      fitInto(box, env.W() * 0.96, env.H() * 0.96, 2.2);
     }
-    function fit() {
-      if (!box) return;
-      const W = env.W(), H = env.H(), S = env.S();
-      const sig = W + 'x' + H + 'x' + S.fontSize;
-      if (sig === fitSig) return;
-      fitSig = sig;
-      root.style.fontSize = (S.fontSize * 1.2).toFixed(1) + 'px';
-      box.style.transform = 'translate(-50%,-50%)';
-      const bw = box.offsetWidth || 1, bh = box.offsetHeight || 1;
-      const s = Math.min((W * 0.94) / bw, (H * 0.92) / bh, 3.4);
-      box.style.transform = `translate(-50%,-50%) scale(${s.toFixed(3)})`;
-    }
-    let lastPal = '';
     return {
       update(pos, now, idx) {
-        if (idx !== built) { built = idx; build(idx); }
-        const pal = env.paletteSig ? env.paletteSig() : '';
-        if (pal !== lastPal) {
-          lastPal = pal;
-          for (const w of words) if (!w.inBox && w.txt) w.txt.style.color = getWordCol(env, w.seq, 1);
-        }
-        fit();
-        if (pill) {
-          const t = pos - pill.start;
-          const opa = t < 0 ? '0' : clamp01(t / 140).toFixed(2);
-          const tf = `scale(${(0.6 + 0.4 * easeOutBack(clamp01(t / 380))).toFixed(3)})`;
-          if (opa !== pill.lastOpa) { pill.lastOpa = opa; pill.el.style.opacity = opa; }
-          if (tf !== pill.lastTf) { pill.lastTf = tf; pill.el.style.transform = tf; }
-        }
+        if (changed(idx)) build(idx);
         for (const w of words) {
-          const t = pos - w.start;
-          const e = t < 0 ? 0 : easeOutBack(clamp01(t / 380));
-          const tf = `scale(${(0.5 + 0.5 * e).toFixed(3)}) translateY(${((1 - e) * 0.25).toFixed(3)}em)`;
-          const opa = t < 0 ? '0' : clamp01(t / 140).toFixed(2);
-          if (tf !== w.lastTf) { w.lastTf = tf; w.el.style.transform = tf; }
-          if (opa !== w.lastOpa) { w.lastOpa = opa; w.el.style.opacity = opa; }
+          const on = pos >= w.start;
+          if (on !== w.on) { w.on = on; w.el.classList.toggle('on', on); }
         }
+      },
+    };
+  };
+
+  // Butter: short phrases glide in and out, with an icon and a passing light
+  SC.butter = (root, env) => {
+    root.classList.add('sc-butter');
+    const changed = watcher(env);
+    let list = [], starts = [], at = -2, cur = null;
+    return {
+      update(pos, now, idx) {
+        if (changed(idx)) {
+          const ws = lineWords(env.L, idx);
+          list = phrases(ws, 3);
+          starts = list.map((p) => p[0].start - 120);
+          root.textContent = ''; cur = null; at = -2;
+          root.style.fontSize = Math.min(env.S().fontSize * 1.45, env.H() * 0.36) + 'px';
+        }
+        const next = activeAt(starts, pos);
+        if (next === at) return;
+        at = next;
+        if (cur) { const old = cur; old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 520); cur = null; }
+        if (at < 0) return;
+        const p = list[at];
+        cur = mk('div', 'bline', root);
+        const art = lineArt(p);
+        if (art) icon(art, mk('span', 'bicon', cur));
+        mk('span', 'btext', cur, p.map((w) => w.text).join(' ')).style.setProperty('--on', env.wordColor(lineWordOffset(env.L, idx) + at, 1));
+        fitInto(cur, env.W() * 0.94, env.H() * 0.9);
+        void cur.offsetWidth;
+        cur.classList.add('in');
+      },
+    };
+  };
+
+  // Slot machine: three words at a time, dropped in like reels beside a changing icon
+  SC.slot = (root, env) => {
+    root.classList.add('sc-slot');
+    const changed = watcher(env);
+    let list = [], starts = [], at = -2, reels = [];
+    function show(n, idx) {
+      root.textContent = ''; reels = [];
+      if (n < 0) return;
+      const p = list[n];
+      const box = mk('div', 'sbox', root);
+      icon(lineArt(p) || ['music', 'star', 'heart', 'bolt'][(idx + n) % 4], mk('div', 'sicon', box));
+      const stack = mk('div', 'sreels', box);
+      const base = lineWordOffset(env.L, idx) + n * 3;
+      p.forEach((w, k) => {
+        const win = mk('div', 'reel', stack);
+        const strip = mk('div', 'strip', win);
+        // blanks of the same line spin past before the real word lands
+        for (let j = 0; j < 3; j++) mk('span', 'ghost', strip, p[(k + j + 1) % p.length].text);
+        mk('span', 'real', strip, w.text).style.color = env.wordColor(base + k, 1);
+        reels.push({ el: win, start: w.start, on: false });
+      });
+      fitInto(box, env.W() * 0.94, env.H() * 0.94);
+    }
+    return {
+      update(pos, now, idx) {
+        if (changed(idx)) {
+          list = phrases(lineWords(env.L, idx), 3);
+          starts = list.map((p) => p[0].start - 80);
+          root.style.fontSize = Math.min(env.S().fontSize * 1.25, env.H() * 0.21) + 'px';
+          root.textContent = ''; at = -2; reels = [];
+        }
+        const next = activeAt(starts, pos);
+        if (next !== at) { at = next; show(at, idx); }
+        for (const r of reels) if (!r.on && pos >= r.start - 80) { r.on = true; r.el.classList.add('on'); }
       },
     };
   };
@@ -681,84 +747,63 @@
   // Motion scenes
   // ======================================================================
 
-  // Code: the lyric typed out as code under a blinking red cursor
+  // Code: the lyric typed out as code, under a blinking red cursor
   function codeScene(icons) {
     return (root, env) => {
       root.classList.add('sc-code');
-      const bar = mk('div', 'cbar', root);
-      mk('i', '', bar); mk('i', '', bar); mk('i', '', bar);
-      mk('span', 'ctab', bar, 'lyrics.js');
       const body = mk('div', 'cbody', root);
-      let built = -9, rows = [], curRow = null, lastN = -1;
-
-      const TPL = [
-        (i) => [['fn', 'sing'], ['p', '(']],
-        (i) => [['kw', 'const '], ['var', 'line' + i], ['p', ' = ']],
-        () => [['kw', 'yield '], ['p', '']],
+      const changed = watcher(env);
+      let cur = null, lastN = -1;
+      const SHAPES_JS = [
+        ['await ', 'sing', '(', ')'],
+        ['const ', 'line', ' = ', ''],
+        ['yield ', '', '', ''],
       ];
-      const END = [[['p', ')'], ['p', ';']], [['p', ';']], [['p', ';']]];
-
-      function makeRow(i, withCursor) {
-        const t = i % 3;
-        const row = mk('div', 'cl' + (withCursor ? '' : ' old'), body);
+      function makeRow(i, live) {
+        const [kw, name, open, close] = SHAPES_JS[i % 3];
+        const row = mk('div', 'cl' + (live ? ' live' : ''), body);
         mk('span', 'no', row, String(i + 1));
         const code = mk('span', 'code', row);
-        for (const [cls, txt] of TPL[t](i)) mk('span', cls, code, txt);
-        mk('span', 'q', code, '"');
+        mk('span', 'kw', code, kw);
+        if (name) mk('span', name === 'line' ? 'var' : 'fn', code, name === 'line' ? name + i : name);
+        if (open) mk('span', 'p', code, open);
+        mk('span', 'str', code, '"');
         const txt = mk('span', 'str', code);
-        const cursor = withCursor ? mk('span', 'cursor', code) : null;
-        mk('span', 'q', code, '"');
-        for (const [cls, s] of END[t]) mk('span', cls, code, s);
-        return { row, txt, cursor, i, ws: lineWords(env.L, i) };
+        const cursor = live ? mk('span', 'cursor', code) : null;
+        mk('span', 'str', code, '"');
+        mk('span', 'p', code, close + ';');
+        return { txt, cursor, ws: lineWords(env.L, i) };
       }
-      function render(r, n) { // n = characters typed so far (Infinity = all)
+      function render(r, n) {
         r.txt.textContent = '';
         let used = 0;
-        for (let k = 0; k < r.ws.length; k++) {
+        for (let k = 0; k < r.ws.length && n - used > 0; k++) {
           const w = r.ws[k];
-          const rest = n - used;
-          if (rest <= 0) break;
-          const shown = Math.min(w.text.length, rest);
-          mk('span', 'cw', r.txt, w.text.slice(0, shown));
+          const shown = Math.min(w.text.length, n - used);
+          mk('span', 'cw', r.txt, (k ? ' ' : '') + w.text.slice(0, shown));
           used += w.text.length + 1;
-          if (shown === w.text.length) {
-            const ic = icons ? iconFor(w.text) : '';
-            if (ic) mk('span', 'ci', r.txt, ic);
-            if (k < r.ws.length - 1 && n - used + 1 > 0) r.txt.appendChild(document.createTextNode(' '));
-          }
+          const a = icons && shown === w.text.length ? artFor(w.text) : '';
+          if (a) icon(a, r.txt, 'ci');
         }
-        if (r.cursor) r.txt.appendChild(r.cursor);
-        body.scrollTop = body.scrollHeight;                    // follow the typing: keep the newest line in view
       }
-      function rebuild(idx) {
-        body.textContent = ''; rows = []; curRow = null; lastN = -1;
-        const H = env.H(), S = env.S();
-        const fs = Math.min(S.fontSize * 0.65, H / 3.2);
-        root.style.fontSize = fs.toFixed(1) + 'px';
-        const maxRows = Math.max(6, Math.floor((H - fs * 2.6) / (fs * 1.55)) + 6);
-        const list = [];
-        for (let i = idx; i >= 0 && list.length < maxRows; i--) if (L_text(i)) list.unshift(i);
-        for (const i of list) {
-          const isCur = i === idx;
-          const r = makeRow(i, isCur);
-          if (isCur) curRow = r; else render(r, Infinity);
-          rows.push(r);
-        }
-        body.scrollTop = body.scrollHeight;
-      }
-      const L_text = (i) => !!(env.L[i] && env.L[i].text);
-      let sig = '';
       return {
         update(pos, now, idx) {
-          const s = idx + '|' + env.H() + '|' + env.S().fontSize;
-          if (s !== sig) { sig = s; built = idx; rebuild(idx); }
-          if (!curRow) return;
-          const ws = curRow.ws;
-          const t0 = ws[0].start, tEnd = ws[ws.length - 1].end;
+          if (changed(idx)) {
+            body.textContent = ''; cur = null; lastN = -1;
+            const fs = Math.max(11, Math.min(env.S().fontSize * 0.72, env.H() / 6.5, env.W() / 30));
+            root.style.fontSize = fs + 'px';
+            const list = [];
+            for (let i = idx; i >= 0 && list.length < 4; i--) if (env.L[i] && env.L[i].text) list.unshift(i);
+            for (const i of list) {
+              const r = makeRow(i, i === idx);
+              if (i === idx) cur = r; else render(r, Infinity);
+            }
+          }
+          if (!cur || !cur.ws.length) return;
+          const ws = cur.ws, t0 = ws[0].start, t1 = ws[ws.length - 1].end;
           const total = ws.reduce((a, w) => a + w.text.length + 1, 0) - 1;
-          const p = clamp01((pos - t0 + 60) / Math.max(200, tEnd - t0));
-          const n = Math.floor(p * (total + 0.999));
-          if (n !== lastN) { lastN = n; render(curRow, n); }
+          const n = Math.floor(clamp01((pos - t0 + 60) / Math.max(200, t1 - t0)) * (total + 0.999));
+          if (n !== lastN) { lastN = n; render(cur, n); }
         },
       };
     };
@@ -766,240 +811,243 @@
   SC.code = codeScene(false);
   SC.codeVisual = codeScene(true);
 
-  // Shared machinery for scenes that draw one SVG per line (branches, constellation, web)
-  function lineScene(build) {
+  // One SVG per line, redrawn when the line changes
+  function lineScene(cls, build) {
     return (root, env) => {
-      root.classList.add('sc-svg');
-      const svg = sv('svg', {}, root);
-      let cur = null, curIdx = -9, sig = '';
+      root.classList.add('sc-svg', cls);
+      const changed = watcher(env);
+      let paint = null;
       return {
         update(pos, now, idx) {
-          const W = env.W(), H = env.H(), S = env.S();
-          const s = W + 'x' + H + '|' + S.fontSize;
-          if (s !== sig) {
-            sig = s; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-            curIdx = -9;
-            if (cur) { cur.g.remove(); cur = null; }
-          }
-          if (idx !== curIdx) {
-            curIdx = idx;
-            if (cur) {
-              const old = cur;
-              old.g.style.transition = 'opacity .45s';
-              old.g.style.opacity = 0;
-              setTimeout(() => old.g.remove(), 520);
-              cur = null;
-            }
+          if (changed(idx)) {
+            root.textContent = ''; paint = null;
             const ws = lineWords(env.L, idx);
-            if (ws.length) {
-              const g = sv('g', {}, svg);
-              cur = build({ g, ws, idx, W, H, S, env, baseSeq: lineWordOffset(env.L, idx) });
-              cur.g = g;
-            }
+            if (!ws.length) return;
+            const W = env.W(), H = env.H();
+            const svg = sv('svg', { viewBox: `0 0 ${W} ${H}` }, root);
+            root.style.fontSize = Math.max(12, Math.min(env.S().fontSize, H * 0.14)) + 'px';
+            paint = build({ svg, ws, W, H, idx, env, base: lineWordOffset(env.L, idx), fs: parseFloat(root.style.fontSize) });
           }
-          if (cur) cur.frame(pos, now);
+          if (paint) paint(pos, now);
         },
       };
     };
   }
-  function smoothPath(pts) {
-    let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      d += ` C${(p1.x + (p2.x - p0.x) / 6).toFixed(1)} ${(p1.y + (p2.y - p0.y) / 6).toFixed(1)} ` +
-        `${(p2.x - (p3.x - p1.x) / 6).toFixed(1)} ${(p2.y - (p3.y - p1.y) / 6).toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-    }
-    return d;
-  }
-  function labelFont(ws, W, S, share) {
-    const n = ws.length, maxLen = Math.max(...ws.map((w) => w.text.length));
-    const spacing = n > 1 ? (W * 0.84) / (n - 1) : W;
-    return Math.max(11, Math.min(S.fontSize * 0.85, (share * spacing) / (maxLen * 0.6)));
-  }
-  const clampX = (x, text, f, W) => { const hw = text.length * f * 0.3 + 8; return Math.max(hw, Math.min(W - hw, x)); };
+  const label = (svg, text, x, y, color, anchor = 'middle') => {
+    const t = sv('text', { x, y, 'text-anchor': anchor, class: 'lab' }, svg);
+    t.textContent = text;
+    t.style.fill = color;
+    return t;
+  };
+  const toggleOn = (el, on) => { if (el.__on !== on) { el.__on = on; el.classList.toggle('on', on); } };
+  // keep a centred label inside the box
+  const clampLabel = (el, W) => {
+    const half = el.getComputedTextLength() / 2, x = +el.getAttribute('x');
+    el.setAttribute('x', Math.max(half + 2, Math.min(W - half - 2, x)));
+  };
+  // long words get squeezed rather than run into their neighbours
+  const squeeze = (el, max) => {
+    const w = el.getComputedTextLength();
+    if (w > max) el.style.fontSize = ((max / w) * 100).toFixed(1) + '%';
+  };
 
-  // Branches: a line draws itself, and each word lights a node on it
-  SC.branches = lineScene(({ g, ws, idx, W, H, S, env, baseSeq }) => {
-    const n = ws.length, f = labelFont(ws, W, S, 1.9);
-    const nodes = ws.map((w, i) => ({
-      x: n === 1 ? W / 2 : W * 0.08 + (W * 0.84) * (i / (n - 1)),
-      y: H / 2 + Math.sin(i * 1.25 + idx) * H * 0.14,
-    }));
-    const pts = [{ x: 6, y: H / 2 }, ...nodes, { x: W - 6, y: H / 2 + Math.sin(n * 1.25 + idx) * H * 0.1 }];
-    const d = smoothPath(pts);
-    sv('path', { d, class: 'br-base', fill: 'none' }, g);
-    const prog = sv('path', { d, class: 'br-prog', fill: 'none' }, g);
-    const total = prog.getTotalLength();
-    prog.style.strokeDasharray = `${total} ${total + 2}`;
-    const lens = nodes.map((nd) => {
-      let a = 0, b = total;
-      for (let k = 0; k < 28; k++) { const m = (a + b) / 2; if (prog.getPointAtLength(m).x < nd.x) a = m; else b = m; }
-      return (a + b) / 2;
+  // Branches: a stem grows across the box and every word blooms on its own twig
+  SC.branches = lineScene('sc-branches', ({ svg, ws, W, H, base, env, fs }) => {
+    const n = ws.length, x0 = W * 0.03, x1 = W * 0.97, mid = H * 0.54;
+    const yAt = (u) => mid + Math.sin(u * Math.PI * 2.1 + 0.4) * H * 0.07;
+    let d = '';
+    for (let i = 0; i <= 60; i++) d += `${i ? 'L' : 'M'}${(x0 + (x1 - x0) * i / 60).toFixed(1)} ${yAt(i / 60).toFixed(1)}`;
+    sv('path', { d, class: 'stem ghost' }, svg);
+    const stem = sv('path', { d, class: 'stem', pathLength: 1 }, svg);
+    const nodes = ws.map((w, i) => {
+      const u = (i + 0.7) / (n + 0.4), up = i % 2 === 0;
+      const x = x0 + (x1 - x0) * u, y = yAt(u);
+      const tx = x + W * 0.025, ty = up ? y - H * 0.25 : y + H * 0.25;
+      const g = sv('g', { class: 'twig' }, svg);
+      sv('path', { d: `M${x - 14} ${y}C${x + 6} ${y} ${x - 4} ${ty} ${tx} ${ty}`, class: 'branch', pathLength: 1 }, g);
+      for (const side of [-1, 1]) sv('path', { d: `M${x} ${(y + ty) / 2}q${side * 10} ${-12} ${side * 20} ${up ? -8 : 2}q${side * -8} ${14} ${side * -20} ${up ? 8 : -2}z`, class: 'leaf' }, g);
+      sv('circle', { cx: tx, cy: ty, r: fs * 0.14, class: 'bud' }, g);
+      const t = label(g, w.text, tx, up ? ty - fs * 0.45 : ty + fs * 1.15, env.wordColor(base + i, 1));
+      squeeze(t, ((x1 - x0) / (n + 0.4)) * 1.8);
+      clampLabel(t, W);
+      return { g, start: w.start, u };
     });
-    const items = ws.map((w, i) => {
-      const up = i % 2 === 0, nd = nodes[i];
-      const dir = up ? -1 : 1;
-      const bx = nd.x, by = nd.y;
-      const bd = `M${bx} ${by} C${bx + 12} ${by - dir * 14} ${bx + 26} ${by - dir * 24} ${bx + 36} ${by - dir * 42}`;
-      const branch = sv('path', { d: bd, class: 'br-off', fill: 'none' }, g);
-      const bl = branch.getTotalLength();
-      branch.style.strokeDasharray = `${bl} ${bl + 2}`;
-      const leaf = sv('circle', { cx: bx + 36, cy: by - dir * 42, r: 4, class: 'br-leaf' }, g);
-      const node = sv('circle', { cx: bx, cy: by, r: 4, class: 'br-node' }, g);
-      const label = sv('text', { x: clampX(nd.x, w.text, f, W), y: up ? nd.y - 18 : nd.y + 18 + f * 0.72, 'text-anchor': 'middle', class: 'br-lab' }, g);
-      label.textContent = w.text;
-      label.style.fontSize = f.toFixed(1) + 'px';
-      label.style.fill = getWordCol(env, baseSeq + i, 1);
-      return { w, seq: baseSeq + i, node, label, branch, bl, leaf, up, lastR: '', lastOn: null, lastLOpa: '', lastLTf: '', lastBDash: '', lastLeafOpa: '' };
-    });
-    const keys = [{ t: ws[0].start - 450, l: 0 }, ...ws.map((w, i) => ({ t: w.start, l: lens[i] })), { t: ws[n - 1].end + 300, l: total }];
-    let lastDash = '';
-    return {
-      frame(pos) {
-        let l = 0;
-        if (pos >= keys[keys.length - 1].t) l = total;
-        else if (pos > keys[0].t) {
-          for (let k = 1; k < keys.length; k++) if (pos <= keys[k].t) { const a = keys[k - 1], b = keys[k]; l = lerp(a.l, b.l, clamp01((pos - a.t) / Math.max(1, b.t - a.t))); break; }
+    return (pos) => {
+      let grown = 0;
+      nodes.forEach((node, i) => {
+        const on = pos >= node.start;
+        toggleOn(node.g, on);
+        if (on) {
+          const next = nodes[i + 1];
+          const p = next ? clamp01((pos - node.start) / Math.max(1, next.start - node.start)) : clamp01((pos - node.start) / 600);
+          grown = lerp(node.u, next ? next.u : 1, p);
         }
-        const dash = (total - l).toFixed(1);
-        if (dash !== lastDash) { lastDash = dash; prog.style.strokeDashoffset = dash; }
-        for (const it of items) {
-          const t = pos - it.w.start;
-          const e = t < 0 ? 0 : easeOutBack(clamp01(t / 350));
-          const r = (4 + 4 * e).toFixed(2);
-          if (r !== it.lastR) { it.lastR = r; it.node.setAttribute('r', r); }
-          const on = t >= 0;
-          if (on !== it.lastOn) { it.lastOn = on; it.node.classList.toggle('on', on); }
-          const lopa = t < 0 ? '0' : clamp01(t / 160).toFixed(2);
-          if (lopa !== it.lastLOpa) { it.lastLOpa = lopa; it.label.style.opacity = lopa; }
-          const ltf = `translateY(${((1 - easeOutCubic(clamp01(t / 300))) * (it.up ? 6 : -6)).toFixed(2)}px)`;
-          if (ltf !== it.lastLTf) { it.lastLTf = ltf; it.label.style.transform = ltf; }
-          const bp = clamp01((t - 80) / 420);
-          const bdash = (it.bl * (1 - bp)).toFixed(1);
-          if (bdash !== it.lastBDash) { it.lastBDash = bdash; it.branch.style.strokeDashoffset = bdash; }
-          const leafOpa = bp >= 1 ? '1' : '0';
-          if (leafOpa !== it.lastLeafOpa) { it.lastLeafOpa = leafOpa; it.leaf.style.opacity = leafOpa; }
-        }
-      },
+      });
+      stem.style.strokeDashoffset = (1 - grown).toFixed(4);
     };
   });
 
-  // Constellation: each line traced star by star
-  const STAR = 'M0,-1 C.12,-.12 .12,-.12 1,0 C.12,.12 .12,.12 0,1 C-.12,.12 -.12,.12 -1,0 C-.12,-.12 -.12,-.12 0,-1Z';
-  SC.constellation = lineScene(({ g, ws, idx, W, H, S, env, baseSeq }) => {
-    const n = ws.length, f = labelFont(ws, W, S, 1.7), r = rng(hash(idx * 7919 + 13));
-    const dust = rng(hash(W * 31 + H));
-    for (let k = 0; k < 26; k++) {
-      const c = sv('circle', { cx: (dust() * W).toFixed(1), cy: (dust() * H).toFixed(1), r: (0.6 + dust() * 1.2).toFixed(2), class: 'co-dust' }, g);
-      c.style.animationDelay = (-dust() * 4).toFixed(2) + 's';
-    }
-    const nodes = [];
-    let py = H / 2;
-    for (let i = 0; i < n; i++) {
-      const sp = (W * 0.8) / Math.max(1, n - 1);
-      let x = n === 1 ? W / 2 : W * 0.1 + (W * 0.8) * (i / (n - 1)) + (r() - 0.5) * sp * 0.3;
-      let y = H * (0.3 + 0.4 * r());
-      if (Math.abs(y - py) < H * 0.12) y = Math.max(H * 0.22, Math.min(H * 0.78, py + (r() < 0.5 ? -1 : 1) * H * 0.2));
-      py = y;
-      nodes.push({ x: Math.max(24, Math.min(W - 24, x)), y });
-    }
-    const segs = [];
-    for (let i = 1; i < n; i++) {
-      const a = nodes[i - 1], b = nodes[i], len = Math.hypot(b.x - a.x, b.y - a.y);
-      const ln = sv('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'co-seg' }, g);
-      ln.style.strokeDasharray = `${len} ${len + 2}`;
-      segs.push({ ln, len, lastDash: '' });
-    }
-    const items = ws.map((w, i) => {
-      const nd = nodes[i], above = nd.y > H / 2;
-      const star = sv('path', { d: STAR, class: 'co-star' }, g);
-      const label = sv('text', { x: clampX(nd.x, w.text, f, W), y: above ? nd.y - 22 : nd.y + 22 + f * 0.7, 'text-anchor': 'middle', class: 'co-lab' }, g);
-      label.textContent = w.text;
-      label.style.fontSize = f.toFixed(1) + 'px';
-      label.style.fill = getWordCol(env, baseSeq + i, 1);
-      return { w, star, label, nd, lastTf: '', lastOn: null, lastOpa: '' };
+  // Web: a spider's web with a strand, and a word, for every word of the line
+  SC.web = lineScene('sc-web', ({ svg, ws, W, H, base, env, fs, idx }) => {
+    const n = ws.length, spokes = Math.max(8, n), cx = W / 2, cy = H / 2;
+    const rx = W * 0.34, ry = H * 0.36, rand = rng(hash(idx + 5));
+    const tips = Array.from({ length: spokes }, (_, i) => {
+      const a = -Math.PI / 2 + (i / spokes) * Math.PI * 2 + (rand() - 0.5) * 0.18;
+      return [Math.cos(a), Math.sin(a)];
     });
-    return {
-      frame(pos, now) {
-        segs.forEach((s, i) => {
-          const t0 = ws[i + 1].start - 280;
-          const dash = (s.len * (1 - smooth(clamp01((pos - t0) / 280)))).toFixed(1);
-          if (dash !== s.lastDash) { s.lastDash = dash; s.ln.style.strokeDashoffset = dash; }
-        });
-        items.forEach((it, i) => {
-          const t = pos - it.w.start;
-          const e = t < 0 ? 0 : easeOutBack(clamp01(t / 420));
-          const size = t < 0 ? 2.6 : (6 + 9 * e) * (1 + 0.1 * Math.sin(now / 240 + i * 1.7));
-          const tf = `translate(${it.nd.x.toFixed(1)} ${it.nd.y.toFixed(1)}) scale(${size.toFixed(2)})`;
-          if (tf !== it.lastTf) { it.lastTf = tf; it.star.setAttribute('transform', tf); }
-          const on = t >= 0;
-          if (on !== it.lastOn) { it.lastOn = on; it.star.classList.toggle('on', on); }
-          const opa = t < 0 ? '0' : clamp01(t / 200).toFixed(2);
-          if (opa !== it.lastOpa) { it.lastOpa = opa; it.label.style.opacity = opa; }
-        });
-      },
+    const point = (i, f) => [cx + tips[i % spokes][0] * rx * f, cy + tips[i % spokes][1] * ry * f];
+    tips.forEach((_, i) => sv('path', { d: `M${cx} ${cy}L${point(i, 1.04)}`, class: 'silk faint' }, svg));
+    // the word k lights its spoke; rings are spun outwards as the line goes on
+    const owner = ws.map((_, k) => Math.round((k * spokes) / n) % spokes);
+    const rings = Array.from({ length: 6 }, (_, r) => {
+      const f = 0.16 + r * 0.155;
+      let d = '';
+      for (let i = 0; i <= spokes; i++) {
+        const [x, y] = point(i, f);
+        if (!i) { d = `M${x} ${y}`; continue; }
+        const [px, py] = point(i - 1, f);
+        d += `Q${lerp((px + x) / 2, cx, 0.13)} ${lerp((py + y) / 2, cy, 0.13)} ${x} ${y}`;
+      }
+      return sv('path', { d, class: 'silk ring', pathLength: 1 }, svg);
+    });
+    const words = ws.map((w, k) => {
+      const i = owner[k], [dx, dy] = tips[i];
+      const g = sv('g', { class: 'strand' }, svg);
+      sv('path', { d: `M${cx} ${cy}L${point(i, 1)}`, class: 'silk lit', pathLength: 1 }, g);
+      const [x, y] = point(i, 1);
+      sv('circle', { cx: x, cy: y, r: fs * 0.12, class: 'dew' }, g);
+      const t = label(g, w.text, x + dx * fs * 0.5, y + dy * fs * 0.7 + fs * 0.34, env.wordColor(base + k, 1), Math.abs(dx) < 0.3 ? 'middle' : dx > 0 ? 'start' : 'end');
+      squeeze(t, Math.abs(dx) < 0.3 ? W * 0.3 : Math.max(40, W / 2 - Math.abs(dx) * rx - fs * 0.6));
+      return { g, start: w.start };
+    });
+    const t0 = ws[0].start, t1 = ws[n - 1].end;
+    return (pos) => {
+      for (const w of words) toggleOn(w.g, pos >= w.start);
+      const p = clamp01((pos - t0) / Math.max(400, t1 - t0)) * rings.length;
+      rings.forEach((ring, r) => { ring.style.strokeDashoffset = (1 - clamp01(p - r)).toFixed(3); });
     };
   });
 
-  // Web: each line spun into a spider's web, a strand for every word
-  SC.web = lineScene(({ g, ws, idx, W, H, S, env, baseSeq }) => {
-    const n = ws.length, spokes = Math.max(n, 5);
-    const f = Math.max(12, Math.min(S.fontSize * 0.72, H * 0.22));
-    const maxLab = Math.max(...ws.map((w) => w.text.length)) * f * 0.58;
-    const R = Math.max(50, Math.min(H / 2 - f * 1.9, W / 2 - maxLab - 22));
-    const cx = W / 2, cy = H / 2;
-    const ang = (j) => -Math.PI / 2 + (j * Math.PI * 2) / spokes;
-    const px = (j, r) => [cx + Math.cos(ang(j)) * r, cy + Math.sin(ang(j)) * r];
-    const tOf = (j) => (j < n ? ws[j].start : ws[n - 1].end + (j - n + 1) * 130);
-    const rings = [0.22, 0.42, 0.62, 0.82, 1];
-    const segs = [];
-    rings.forEach((rf, ri) => {
-      for (let j = 0; j < spokes; j++) {
-        const [x1, y1] = px(j, R * rf), [x2, y2] = px((j + 1) % spokes, R * rf);
-        const am = ang(j) + Math.PI / spokes, cr = R * rf * Math.cos(Math.PI / spokes) * 0.8;
-        const p = sv('path', { d: `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${(cx + Math.cos(am) * cr).toFixed(1)} ${(cy + Math.sin(am) * cr).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`, class: 'wb-ring', fill: 'none' }, g);
-        const len = p.getTotalLength();
-        p.style.strokeDasharray = `${len} ${len + 2}`;
-        segs.push({ p, len, t: (j + 1 < spokes ? tOf(j + 1) : tOf(spokes - 1) + 260) + ri * 50, lastDash: '' });
-      }
+  // Constellation: the line traced star by star
+  SC.constellation = lineScene('sc-stars', ({ svg, ws, W, H, base, env, fs, idx }) => {
+    const n = ws.length, rand = rng(hash(idx + 11));
+    for (let i = 0; i < 46; i++) sv('circle', { cx: rand() * W, cy: rand() * H, r: 0.4 + rand() * 1.1, class: 'dust', style: `animation-delay:-${(rand() * 4).toFixed(2)}s` }, svg);
+    const per = Math.max(2, Math.min(5, Math.floor(W / (fs * 5))));
+    const rows = Math.ceil(n / per);
+    const pts = ws.map((w, i) => {
+      const r = Math.floor(i / per), inRow = Math.min(per, n - r * per), k = i - r * per;
+      const u = (k + 0.5) / inRow;
+      return [W * (0.06 + 0.88 * u) + (rand() - 0.5) * fs, H * ((r + 0.5) / rows) - fs * 0.3 + (rand() - 0.5) * (H / rows) * 0.3];
     });
-    const sp = [];
-    for (let j = 0; j < spokes; j++) {
-      const [x, y] = px(j, R);
-      const ln = sv('line', { x1: cx, y1: cy, x2: x, y2: y, class: 'wb-spoke' }, g);
-      ln.style.strokeDasharray = `${R} ${R + 2}`;
-      let label = null;
-      if (j < n) {
-        const c = Math.cos(ang(j)), s = Math.sin(ang(j));
-        const lx = cx + c * (R + 12), ly = cy + s * (R + 12);
-        label = sv('text', { x: lx, y: ly + (s > 0.35 ? f * 0.8 : s < -0.35 ? -4 : f * 0.33), 'text-anchor': c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle', class: 'wb-lab' }, g);
-        label.textContent = ws[j].text;
-        label.style.fontSize = f.toFixed(1) + 'px';
-        label.style.fill = getWordCol(env, baseSeq + j, 1);
+    const segs = pts.slice(1).map((p, i) => sv('path', { d: `M${pts[i]}L${p}`, class: 'seg', pathLength: 1 }, svg));
+    const stars = ws.map((w, i) => {
+      const [x, y] = pts[i];
+      const g = sv('g', { class: 'star' }, svg);
+      const r = fs * (0.16 + rand() * 0.08);
+      sv('circle', { cx: x, cy: y, r: r * 2.6, class: 'aura' }, g);
+      sv('path', { d: `M${x} ${y - r * 2}Q${x} ${y} ${x + r * 2} ${y}Q${x} ${y} ${x} ${y + r * 2}Q${x} ${y} ${x - r * 2} ${y}Q${x} ${y} ${x} ${y - r * 2}Z`, class: 'spark' }, g);
+      const t = label(g, w.text, x, y + fs * 1.3, env.wordColor(base + i, 1));
+      squeeze(t, (W * 0.88) / Math.min(per, n));
+      clampLabel(t, W);
+      return { g, start: w.start };
+    });
+    return (pos) => {
+      stars.forEach((s) => toggleOn(s.g, pos >= s.start));
+      segs.forEach((seg, i) => { seg.style.strokeDashoffset = (1 - clamp01((pos - stars[i].start) / Math.max(1, stars[i + 1].start - stars[i].start))).toFixed(3); });
+    };
+  });
+
+  // Magnetic: a turning record of dots that snaps into the words as they are sung
+  SC.magnetic = (root, env) => {
+    root.classList.add('sc-magnetic');
+    const canvas = mk('canvas', '', root);
+    const ctx = canvas.getContext('2d');
+    const probe = document.createElement('canvas');
+    const pctx = probe.getContext('2d', { willReadFrequently: true });
+    const changed = watcher(env);
+    let dots = [], last = 0, spin = 0, k = 1;
+    function layout(idx, W, H) {
+      const S = env.S();
+      probe.width = Math.round(W); probe.height = Math.round(H);
+      const ws = lineWords(env.L, idx);
+      const base = lineWordOffset(env.L, idx);
+      let fs = Math.min(S.fontSize * 1.75, H * 0.3), rows;
+      const font = () => `900 ${fs}px ${fontFor(S)}`;
+      for (;;) { // wrap, shrinking until the line fits
+        pctx.font = font();
+        const space = pctx.measureText(' ').width * 1.2;
+        rows = [[]];
+        let x = 0;
+        ws.forEach((w, i) => {
+          const width = pctx.measureText(w.text).width;
+          if (x && x + width > W * 0.94) { rows.push([]); x = 0; }
+          rows[rows.length - 1].push({ w, i, x, width });
+          x += width + space;
+        });
+        if (rows.length * fs * 1.05 <= H * 0.9 || fs < 14) break;
+        fs *= 0.9;
       }
-      const dew = sv('circle', { cx: x, cy: y, r: 3, class: 'wb-dew' }, g);
-      sp.push({ ln, label, dew, t: tOf(j), lastDash: '', lastDew: '', lastLab: '' });
-    }
-    return {
-      frame(pos) {
-        for (const s of sp) {
-          const p = easeOutCubic(clamp01((pos - s.t) / 380));
-          const dash = (R * (1 - p)).toFixed(1);
-          if (dash !== s.lastDash) { s.lastDash = dash; s.ln.style.strokeDashoffset = dash; }
-          const dewOpa = p >= 1 ? '1' : '0';
-          if (dewOpa !== s.lastDew) { s.lastDew = dewOpa; s.dew.style.opacity = dewOpa; }
-          if (s.label) {
-            const lopa = clamp01((pos - s.t) / 200).toFixed(2);
-            if (lopa !== s.lastLab) { s.lastLab = lopa; s.label.style.opacity = lopa; }
+      pctx.clearRect(0, 0, W, H);
+      pctx.font = font();
+      pctx.textBaseline = 'middle';
+      const boxes = [];
+      rows.forEach((row, r) => {
+        if (!row.length) return;
+        const tail = row[row.length - 1];
+        const off = (W - (tail.x + tail.width)) / 2;
+        const y = H / 2 + (r - (rows.length - 1) / 2) * fs * 1.05;
+        for (const item of row) {
+          pctx.fillText(item.w.text, off + item.x, y);
+          boxes.push({ x0: off + item.x, x1: off + item.x + item.width, y0: y - fs * 0.6, y1: y + fs * 0.6, start: item.w.start, seq: base + item.i });
+        }
+      });
+      const data = pctx.getImageData(0, 0, probe.width, probe.height).data;
+      const gap = Math.max(2, Math.round(fs / 22));
+      const targets = [];
+      for (const b of boxes) {
+        for (let y = Math.max(0, b.y0 | 0); y < Math.min(probe.height, b.y1); y += gap) {
+          for (let x = Math.max(0, b.x0 | 0); x < Math.min(probe.width, b.x1); x += gap) {
+            if (data[(y * probe.width + x) * 4 + 3] > 140) targets.push({ x, y, start: b.start, col: env.wordColor(b.seq, 1) });
           }
         }
-        for (const s of segs) {
-          const dash = (s.len * (1 - smooth(clamp01((pos - s.t) / 320)))).toFixed(1);
-          if (dash !== s.lastDash) { s.lastDash = dash; s.p.style.strokeDashoffset = dash; }
+      }
+      const rand = rng(hash(idx + 23));
+      const radius = Math.min(W, H) * 0.46;
+      dots = targets.map((t, i) => {
+        const old = dots[i];
+        const groove = 0.28 + 0.72 * Math.sqrt(rand());
+        const d = { t, a: rand() * Math.PI * 2, r: radius * (Math.round(groove * 11) / 11), x: 0, y: 0, vx: 0, vy: 0, size: gap * (0.88 + rand() * 0.2) };
+        d.x = old ? old.x : W / 2 + Math.cos(d.a) * d.r;
+        d.y = old ? old.y : H / 2 + Math.sin(d.a) * d.r;
+        return d;
+      });
+    }
+    return {
+      update(pos, now, idx) {
+        const W = env.W(), H = env.H();
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+        last = now;
+        const dpr = Math.min(window.devicePixelRatio || 1, env.perf().reducedEffects ? 1 : 1.75);
+        if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); k = dpr; }
+        if (changed(idx)) layout(idx, W, H);
+        spin += dt * 0.5;
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        const ease = 1 - Math.exp(-dt * 11);
+        for (const d of dots) {
+          const free = pos < d.t.start - 140;
+          const tx = free ? W / 2 + Math.cos(d.a + spin) * d.r : d.t.x;
+          const ty = free ? H / 2 + Math.sin(d.a + spin) * d.r : d.t.y;
+          d.x += (tx - d.x) * ease;
+          d.y += (ty - d.y) * ease;
+          ctx.globalAlpha = free ? 0.3 : 1;
+          ctx.fillStyle = free ? 'rgb(255,255,255)' : d.t.col;
+          ctx.fillRect(d.x - d.size / 2, d.y - d.size / 2, d.size, d.size);
         }
+        ctx.globalAlpha = 1;
       },
     };
-  });
+  };
 
   // ======================================================================
   // Disc Orbit (half spinning disc on screen edge + curved outer lyrics)
@@ -1268,207 +1316,105 @@
     };
   };
 
-  // ======================================================================
-  // Ribbons: lyrics glide smoothly along flowing, music-reactive silk ribbons
-  // ======================================================================
+
+  // Ribbons: the line rides a broad silk ribbon woven from fine strands
   SC.ribbons = (root, env) => {
     root.classList.add('sc-ribbons');
     const canvas = mk('canvas', '', root);
     const ctx = canvas.getContext('2d');
-    let cw = 0, ch = 0, scale = 1, phase = 0, lastNow = 0;
-
-    function sampleRibbon(laneY, amp, freq, lanePhase, nSamples) {
-      const pts = [];
-      let arcLen = 0;
-      for (let i = 0; i <= nSamples; i++) {
-        const u = i / nSamples;
-        const x = u * cw;
-        const y = laneY +
-          Math.sin(u * Math.PI * freq + lanePhase) * amp +
-          Math.cos(u * Math.PI * (freq * 1.7) - lanePhase * 0.65) * amp * 0.28;
-        if (i > 0) {
-          const dx = x - pts[i - 1].x;
-          const dy = y - pts[i - 1].y;
-          arcLen += Math.hypot(dx, dy);
-        }
-        pts.push({ x, y, s: arcLen, ang: 0 });
-      }
-      for (let i = 0; i < pts.length; i++) {
-        const p0 = pts[Math.max(0, i - 1)];
-        const p1 = pts[Math.min(pts.length - 1, i + 1)];
-        pts[i].ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
-      }
-      return { pts, total: arcLen };
-    }
-
-    function lookupArc(rib, sTarget) {
-      const { pts } = rib;
-      if (sTarget <= 0) return pts[0];
-      if (sTarget >= rib.total) return pts[pts.length - 1];
-      let lo = 0, hi = pts.length - 1;
-      while (lo < hi - 1) {
-        const mid = (lo + hi) >> 1;
-        if (pts[mid].s <= sTarget) lo = mid; else hi = mid;
-      }
-      const a = pts[lo], b = pts[hi];
-      const t = (sTarget - a.s) / Math.max(0.001, b.s - a.s);
-      return {
-        x: lerp(a.x, b.x, t),
-        y: lerp(a.y, b.y, t),
-        ang: lerp(a.ang, b.ang, t),
-      };
-    }
-
+    let phase = 0, last = 0, curIdx = -9, born = 0;
     return {
       update(pos, now, idx) {
         const S = env.S(), W = env.W(), H = env.H();
-        const perf = env.perf ? env.perf() : { reducedEffects: false };
-        const lowFx = !!perf.reducedEffects;
-        const dpr = Math.min(window.devicePixelRatio || 1, lowFx ? 1 : 1.75);
-        scale = dpr;
-        const nw = Math.max(80, Math.round(W * dpr));
-        const nh = Math.max(80, Math.round(H * dpr));
-        if (nw !== cw || nh !== ch) { cw = nw; ch = nh; canvas.width = cw; canvas.height = ch; }
-
-        const dt = lastNow ? Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000)) : 0.016;
-        lastNow = now;
-        const beat = env.level ? env.level() : 0;
-        const fxScale = S.effectScale || 1;
-        phase += dt * (1.05 + beat * 3.8 * Math.min(2, fxScale));
-
-        const cols = env.colors ? env.colors() : { c1: '#7c5cff', c2: '#ff4fa3', glow: 'rgba(124,92,255,0.55)' };
-        const fs = Math.max(14 * dpr, Math.min(S.fontSize * dpr * 1.08, ch * 0.28));
-        const weight = S.bold ? 800 : 600;
-        ctx.clearRect(0, 0, cw, ch);
-
-        const lanes = [
-          { d: -1, y: ch * 0.24, amp: (0.045 + beat * 0.055 * fxScale) * ch, freq: 1.9, ph: phase * 0.72 + 1.4, opa: 0.36, thick: fs * 1.25 },
-          { d: 0, y: ch * 0.5, amp: (0.07 + beat * 0.1 * fxScale) * ch, freq: 1.65, ph: phase, opa: 1.0, thick: fs * 1.68 },
-          { d: 1, y: ch * 0.78, amp: (0.045 + beat * 0.055 * fxScale) * ch, freq: 2.1, ph: phase * 0.85 + 2.8, opa: 0.42, thick: fs * 1.22 },
-        ];
-
-        for (const lane of lanes) {
-          const lineIdx = idx + lane.d;
-          const ws = lineIdx >= 0 && lineIdx < env.L.length ? lineWords(env.L, lineIdx) : [];
-          const rib = sampleRibbon(lane.y, lane.amp, lane.freq, lane.ph, lowFx ? 36 : 56);
-
-          // Draw translucent 3D-shaded silk ribbon band
-          ctx.save();
+        const low = env.perf().reducedEffects;
+        const k = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.75);
+        if (canvas.width !== Math.round(W * k) || canvas.height !== Math.round(H * k)) { canvas.width = Math.round(W * k); canvas.height = Math.round(H * k); }
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
+        last = now;
+        const level = env.level();
+        const fx = Math.min(2, S.effectScale || 1);
+        phase += dt * (0.55 + level * 1.6 * fx);
+        if (idx !== curIdx) { curIdx = idx; born = now; }
+        const col = env.colors();
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        const curve = (u, t, lane) => H * (0.5 + lane) + Math.sin(u * 4.4 + t) * H * (0.09 + level * 0.05 * fx) + Math.sin(u * 2.1 - t * 0.6) * H * 0.05;
+        const fs = Math.max(14, Math.min(S.fontSize * 1.15, H * 0.2, W * 0.07));
+        const band = fs * 1.9;
+        const strands = low ? 14 : 30;
+        const fade = ctx.createLinearGradient(0, 0, W, 0);
+        fade.addColorStop(0, 'rgba(0,0,0,0)');
+        fade.addColorStop(0.18, col.c1);
+        fade.addColorStop(0.55, col.c2);
+        fade.addColorStop(0.84, col.c1);
+        fade.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.strokeStyle = fade;
+        ctx.globalCompositeOperation = 'lighter';
+        for (let s = 0; s < strands; s++) {
+          const v = s / (strands - 1) - 0.5; // across the ribbon
           ctx.beginPath();
-          for (let i = 0; i < rib.pts.length; i++) {
-            const p = rib.pts[i];
-            const twist = 0.72 + 0.28 * Math.sin((i / rib.pts.length) * Math.PI * 2 + lane.ph);
-            const hHalf = lane.thick * 0.5 * twist;
-            if (i === 0) ctx.moveTo(p.x, p.y - hHalf);
-            else ctx.lineTo(p.x, p.y - hHalf);
+          for (let i = 0; i <= 48; i++) {
+            const u = i / 48;
+            const twist = Math.cos(u * 3.3 - phase * 0.8); // where the ribbon turns over it pinches
+            const y = curve(u, phase, 0) + v * band * (0.45 + 0.55 * twist) * 1.25;
+            if (i) ctx.lineTo(u * W, y); else ctx.moveTo(u * W, y);
           }
-          for (let i = rib.pts.length - 1; i >= 0; i--) {
-            const p = rib.pts[i];
-            const twist = 0.72 + 0.28 * Math.sin((i / rib.pts.length) * Math.PI * 2 + lane.ph);
-            const hHalf = lane.thick * 0.5 * twist;
-            ctx.lineTo(p.x, p.y + hHalf);
-          }
-          ctx.closePath();
-
-          const rg = ctx.createLinearGradient(0, 0, cw, 0);
-          rg.addColorStop(0, 'rgba(0,0,0,0)');
-          rg.addColorStop(0.18, lane.d === 0 ? cols.glow : 'rgba(255,255,255,0.08)');
-          rg.addColorStop(0.5, lane.d === 0 ? cols.c1 : cols.c2);
-          rg.addColorStop(0.82, lane.d === 0 ? cols.glow : 'rgba(255,255,255,0.08)');
-          rg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.globalAlpha = lane.d === 0 ? (0.28 + beat * 0.16) : 0.1;
-          ctx.fillStyle = rg;
-          ctx.fill();
-
-          // Satin top highlight edge
-          ctx.beginPath();
-          for (let i = 0; i < rib.pts.length; i++) {
-            const p = rib.pts[i];
-            const twist = 0.72 + 0.28 * Math.sin((i / rib.pts.length) * Math.PI * 2 + lane.ph);
-            const hHalf = lane.thick * 0.5 * twist;
-            if (i === 0) ctx.moveTo(p.x, p.y - hHalf);
-            else ctx.lineTo(p.x, p.y - hHalf);
-          }
-          ctx.strokeStyle = rg;
-          ctx.lineWidth = Math.max(1.2, 1.8 * dpr);
-          ctx.globalAlpha = lane.d === 0 ? 0.6 : 0.22;
+          ctx.lineWidth = band / strands + 0.6;
+          ctx.globalAlpha = 0.1 + 0.3 * Math.pow(Math.abs(Math.sin(v * 5 + phase * 0.5)), 3);
           ctx.stroke();
-          ctx.restore();
+        }
+        ctx.globalCompositeOperation = 'source-over';
 
-          if (!ws.length) continue;
-
-          // Measure words along the ribbon and glide smoothly past center
-          const lFs = lane.d === 0 ? fs : fs * 0.68;
-          ctx.save();
-          ctx.font = `${weight} ${lFs.toFixed(1)}px ${fontFor(S)}`;
+        const draw = (i, lane, size, alpha, live) => {
+          const ws = lineWords(env.L, i);
+          if (!ws.length) return;
+          let px = size;
+          const set = () => { ctx.font = `${S.bold ? 800 : 600} ${px}px ${fontFor(S)}`; };
+          set();
+          const text = ws.map((w) => w.text).join(' ');
+          const full = ctx.measureText(text).width;
+          if (full > W * 0.86) { px *= (W * 0.86) / full; set(); }
+          const space = ctx.measureText(' ').width;
+          let x = (W - ctx.measureText(text).width) / 2;
+          const base = lineWordOffset(env.L, i);
           ctx.textBaseline = 'middle';
           ctx.textAlign = 'center';
-          const baseWordSeq = lineWordOffset(env.L, lineIdx);
-          const spaceW = lFs * 0.34;
-          let totalW = 0;
-          const charList = [];
-          let activeWi = -1;
-          let activeCenter = 0;
-
-          for (let wi = 0; wi < ws.length; wi++) {
-            const w = ws[wi];
-            if (lane.d === 0 && pos >= w.start) activeWi = wi;
-            if (wi > 0) totalW += spaceW;
-            const wStart = totalW;
-            for (let ci = 0; ci < w.text.length; ci++) {
-              const chStr = w.text[ci];
-              const cwPx = ctx.measureText(chStr).width;
-              charList.push({ chStr, posX: totalW + cwPx * 0.5, wi, seq: baseWordSeq + wi });
-              totalW += cwPx;
+          ctx.shadowColor = 'rgba(0,0,0,0.75)';
+          ctx.shadowBlur = 8;
+          ws.forEach((w, n) => {
+            const sung = !live || pos >= w.start;
+            ctx.fillStyle = sung ? env.wordColor(base + n, 1) : 'rgb(255,255,255)';
+            ctx.globalAlpha = alpha * (sung ? 1 : 0.34);
+            for (const ch of w.text) {
+              const cw = ctx.measureText(ch).width;
+              const u = (x + cw / 2) / W;
+              const slope = Math.atan2((curve(u + 0.01, phase, lane) - curve(u - 0.01, phase, lane)), W * 0.02);
+              ctx.save();
+              ctx.translate(x + cw / 2, curve(u, phase, lane));
+              ctx.rotate(slope);
+              ctx.fillText(ch, 0, 0);
+              ctx.restore();
+              x += cw;
             }
-            if (lane.d === 0 && wi === activeWi) activeCenter = (wStart + totalW) * 0.5;
-          }
-
-          // Center active word for overflowing lines; glide gently across ribbon
-          const lineProg = lane.d === 0
-            ? clamp01((pos - ws[0].start) / Math.max(400, ws[ws.length - 1].end - ws[0].start))
-            : (lane.d < 0 ? 0.9 : 0.1);
-          const maxShift = Math.max(0, totalW - rib.total * 0.72);
-          const driftX = (0.5 - lineProg) * (rib.total * 0.16) + (activeWi >= 0 ? (totalW * 0.5 - activeCenter) * (maxShift > 0 ? 0.65 : 0.18) : 0);
-          const startS = rib.total * 0.5 - totalW * 0.5 + driftX;
-
-          for (const c of charList) {
-            const s = startS + c.posX;
-            if (s < -20 || s > rib.total + 20) continue;
-            const edgeFade = clamp01(Math.min(s, rib.total - s) / (cw * 0.12));
-            const pt = lookupArc(rib, s);
-            const isHot = lane.d === 0 && c.wi === activeWi;
-            const charAlpha = lane.opa * edgeFade * (lane.d === 0 && activeWi >= 0 ? (c.wi <= activeWi ? 1 : 0.48) : 1);
-            if (charAlpha < 0.02) continue;
-
-            ctx.save();
-            ctx.translate(pt.x, pt.y);
-            ctx.rotate(pt.ang);
-            ctx.fillStyle = getWordCol(env, c.seq, charAlpha);
-            if (isHot && !lowFx) {
-              ctx.shadowColor = cols.glow;
-              ctx.shadowBlur = 16 * dpr;
-              ctx.scale(1.12, 1.12);
-            }
-            ctx.fillText(c.chStr, 0, 0);
-            ctx.restore();
-          }
-          ctx.restore();
-        }
+            x += space;
+          });
+          ctx.shadowBlur = 0;
+        };
+        const enter = easeOutCubic(clamp01((now - born) / 420));
+        if (idx > 0) draw(idx - 1, -0.32, fs * 0.6, 0.42 * enter, false);
+        if (idx >= 0) draw(idx, 0, fs, enter, true);
+        if (idx + 1 < env.L.length) draw(idx + 1, 0.32, fs * 0.6, 0.3 * enter, false);
+        ctx.globalAlpha = 1;
       },
     };
   };
 
-  // ======================================================================
-  // Native design (these keep their own colours)
-  // ======================================================================
-
+  // Messages: a bubble for every line, filling all the way to the top with realistic 1-3 message bursts
   const NAMES = ['Maya Chen', 'Leo Park', 'Ava Torres', 'Noah Kim', 'Zoe Alvarez', 'Ethan Cole', 'Mia Rossi', 'Luca Bennett', 'Ivy Nakamura', 'Omar Haddad'];
   const HUES = ['#ff6b6b', '#ffa94d', '#51cf66', '#339af0', '#845ef7', '#f06595', '#20c997', '#fcc419'];
   const nativeSize = (S, lo, hi, k) => Math.max(lo, Math.min(Math.max(hi, 68), S.fontSize * k));
   const theme = (root, S) => { const d = S.nativeTheme !== 'light'; if (root.classList.contains('dark') !== d) root.classList.toggle('dark', d); };
 
-  // Messages: a bubble for every line, filling all the way to the top with realistic 1-3 message bursts
   SC.chat = (root, env) => {
     root.classList.add('sc-native', 'sc-chat');
     const head = mk('div', 'chead', root);
