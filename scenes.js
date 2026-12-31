@@ -1410,6 +1410,11 @@
   };
 
   // Messages: a bubble for every line, filling all the way to the top with realistic 1-3 message bursts
+  const NAMES = ['Maya Chen', 'Leo Park', 'Ava Torres', 'Noah Kim', 'Zoe Alvarez', 'Ethan Cole', 'Mia Rossi', 'Luca Bennett', 'Ivy Nakamura', 'Omar Haddad'];
+  const HUES = ['#ff6b6b', '#ffa94d', '#51cf66', '#339af0', '#845ef7', '#f06595', '#20c997', '#fcc419'];
+  const nativeSize = (S, lo, hi, k) => Math.max(lo, Math.min(Math.max(hi, 68), S.fontSize * k));
+  const theme = (root, S) => { const d = S.nativeTheme !== 'light'; if (root.classList.contains('dark') !== d) root.classList.toggle('dark', d); };
+
   SC.chat = (root, env) => {
     root.classList.add('sc-native', 'sc-chat');
     const head = mk('div', 'chead', root);
