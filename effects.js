@@ -805,64 +805,161 @@
 
   // ======================================================================
   // 3. WEATHER & ATMOSPHERE ENGINE
+  // Three depths per scene, drawn from cached sprites, with one piece of
+  // scenery that stays put (mist, cloud, drift, blossom branch, heat, stars).
   // ======================================================================
   const weatherState = {
-    mode: 'off',
-    pool: [],
-    splashes: [],
-    bolts: [],
-    flash: 0,
-    prevBass: 0,
-    boltCooldown: 1.5,
-    starCooldown: 0.6,
+    mode: 'off', size: '', pool: [], splashes: [], bolts: [], meteors: [],
+    flash: 0, prevBass: 0, boltCooldown: 1.5, starCooldown: 0.6, t: 0,
+  };
+  const spriteCache = new Map();
+  function sprite(key, w, h, paint) {
+    let c = spriteCache.get(key);
+    if (c) return c;
+    if (spriteCache.size > 60) spriteCache.clear();
+    c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    paint(c.getContext('2d'), w, h);
+    spriteCache.set(key, c);
+    return c;
+  }
+  // tint colours are quantised so the sprite cache stays small
+  const snap = (col) => col.map((v) => Math.min(255, Math.round(v / 24) * 24));
+
+  const softDot = (col) => sprite(`dot|${col}`, 64, 64, (g) => {
+    const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    f.addColorStop(0, rgb(col, 1)); f.addColorStop(0.35, rgb(col, 0.55)); f.addColorStop(1, rgb(col, 0));
+    g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+  });
+  const streak = (col) => sprite(`streak|${col}`, 6, 128, (g) => {
+    const f = g.createLinearGradient(0, 0, 0, 128);
+    f.addColorStop(0, rgb(col, 0)); f.addColorStop(0.75, rgb(col, 0.55)); f.addColorStop(1, rgb(col, 1));
+    g.fillStyle = f;
+    g.beginPath(); g.moveTo(3, 0); g.lineTo(5.5, 125); g.quadraticCurveTo(3, 129, 0.5, 125); g.fill();
+  });
+  const crystal = (col) => sprite(`crystal|${col}`, 64, 64, (g) => {
+    g.translate(32, 32);
+    g.strokeStyle = rgb(col, 1); g.lineWidth = 3; g.lineCap = 'round';
+    g.shadowColor = rgb(col, 0.9); g.shadowBlur = 6;
+    for (let i = 0; i < 6; i++) {
+      g.rotate(TAU / 6);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -26);
+      g.moveTo(0, -15); g.lineTo(-7, -22); g.moveTo(0, -15); g.lineTo(7, -22);
+      g.stroke();
+    }
+  });
+  const petal = (col) => sprite(`petal|${col}`, 64, 72, (g) => {
+    const f = g.createLinearGradient(32, 70, 32, 6);
+    f.addColorStop(0, rgb(mixRgb(col, [214, 62, 130], 0.55), 1));
+    f.addColorStop(0.45, rgb(col, 1));
+    f.addColorStop(1, rgb(mixRgb(col, [255, 255, 255], 0.55), 1));
+    g.fillStyle = f;
+    g.beginPath();
+    g.moveTo(32, 70);
+    g.bezierCurveTo(-4, 50, 2, 8, 22, 4);
+    g.lineTo(32, 15);
+    g.lineTo(42, 4);
+    g.bezierCurveTo(62, 8, 68, 50, 32, 70);
+    g.fill();
+    g.strokeStyle = rgb([190, 70, 120], 0.25); g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(32, 66); g.quadraticCurveTo(29, 44, 32, 26); g.stroke();
+  });
+  const glint = (col) => sprite(`glint|${col}`, 64, 64, (g) => {
+    g.drawImage(softDot(col), 16, 16, 32, 32);
+    for (const [w, h] of [[64, 2], [2, 64]]) {
+      const f = w > h ? g.createLinearGradient(0, 0, 64, 0) : g.createLinearGradient(0, 0, 0, 64);
+      f.addColorStop(0, rgb(col, 0)); f.addColorStop(0.5, rgb(col, 1)); f.addColorStop(1, rgb(col, 0));
+      g.fillStyle = f; g.fillRect((64 - w) / 2, (64 - h) / 2, w, h);
+    }
+  });
+  const stamp = (ctx, img, x, y, w, h, alpha, vis) => {
+    ctx.globalAlpha = clamp01(alpha * vis);
+    ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
   };
 
-  function makeWeatherParticle(mode, w, h, scatter) {
-    const z = 0.35 + Math.random() * 0.95; // depth layer
-    const x = Math.random() * (w * 1.2) - w * 0.1;
-    const y = scatter ? Math.random() * h : (mode === 'embers' ? h + 20 : -30 - Math.random() * 120);
+  function makeWeatherParticle(w, h, scatter) {
+    // most things are far away; a few pass close to the glass
+    const r = Math.random();
+    const z = r < 0.58 ? 0.3 + Math.random() * 0.3 : r < 0.92 ? 0.65 + Math.random() * 0.4 : 1.25 + Math.random() * 0.55;
     return {
-      x, y, z,
-      vx: (Math.random() - 0.5) * 35 * z,
-      vy: mode === 'rain' || mode === 'storm' ? (580 + Math.random() * 440) * z
-        : mode === 'snow' ? (42 + Math.random() * 68) * z
-          : mode === 'sakura' ? (56 + Math.random() * 62) * z
-            : mode === 'embers' ? -(42 + Math.random() * 92) * z
-              : 0,
-      size: mode === 'rain' || mode === 'storm' ? (10 + Math.random() * 20) * z
-        : mode === 'snow' ? (2 + Math.random() * 5) * z
-          : mode === 'sakura' ? (6 + Math.random() * 8) * z
-            : mode === 'embers' ? (2 + Math.random() * 4.5) * z
-              : (1.2 + Math.random() * 2.4) * z,
-      phase: Math.random() * TAU,
-      spin: Math.random() * TAU,
-      spinSpd: (Math.random() - 0.5) * 3.8,
-      mix: Math.random(),
-      life: 0,
+      x: Math.random() * w * 1.2 - w * 0.1,
+      y: scatter ? Math.random() * h : -40 - Math.random() * 140,
+      z, phase: Math.random() * TAU, spin: Math.random() * TAU,
+      spinSpd: (Math.random() - 0.5) * 3.2, mix: Math.random(), speed: 0.75 + Math.random() * 0.5,
     };
   }
 
-  function spawnLightningBolt(w, h, col) {
-    const x0 = w * (0.14 + Math.random() * 0.72);
-    const segs = [];
-    function branch(ax, ay, angle, len, depth) {
-      if (depth <= 0 || len < 14) return;
-      const steps = depth === 3 ? 8 : 5;
-      let cx = ax, cy = ay, ca = angle;
-      const stepLen = len / steps;
-      for (let i = 0; i < steps; i++) {
-        ca += (Math.random() - 0.5) * 0.65;
-        const nx = cx + Math.sin(ca) * stepLen;
-        const ny = cy + Math.cos(ca) * stepLen;
-        segs.push([cx, cy, nx, ny, depth]);
-        if (depth > 1 && Math.random() < 0.32) {
-          branch(nx, ny, ca + (Math.random() < 0.5 ? -0.6 : 0.6), len * 0.52, depth - 1);
-        }
-        cx = nx; cy = ny;
+  // jagged by repeated midpoint displacement, with a few forks
+  function lightningPath(x0, y0, x1, y1, jag) {
+    let pts = [[x0, y0], [x1, y1]];
+    for (let pass = 0; pass < 6; pass++) {
+      const next = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+        next.push([(ax + bx) / 2 + (Math.random() - 0.5) * jag, (ay + by) / 2 + (Math.random() - 0.5) * jag * 0.3], pts[i]);
       }
+      pts = next;
+      jag *= 0.55;
     }
-    branch(x0, -10, (Math.random() - 0.5) * 0.25, h * (0.48 + Math.random() * 0.32), 3);
-    weatherState.bolts.push({ segs, life: 0, maxLife: 0.34, col });
+    return pts;
+  }
+  function spawnLightningBolt(w, h, col) {
+    const x = w * (0.12 + Math.random() * 0.76);
+    const main = lightningPath(x, -10, x + (Math.random() - 0.5) * w * 0.22, h * (0.55 + Math.random() * 0.35), h * 0.14);
+    const paths = [[main, 1]];
+    for (let k = 0; k < 4; k++) {
+      const [ax, ay] = main[8 + Math.floor(Math.random() * (main.length - 20))];
+      paths.push([lightningPath(ax, ay, ax + (Math.random() - 0.5) * w * 0.2, ay + h * (0.08 + Math.random() * 0.18), h * 0.06), 0.42]);
+    }
+    weatherState.bolts.push({ paths, x, life: 0, maxLife: 0.55, col });
+  }
+
+  function band(ctx, x, y, w, h, stops) {
+    const f = ctx.createLinearGradient(0, y, 0, y + h);
+    for (const [at, col] of stops) f.addColorStop(at, col);
+    ctx.fillStyle = f;
+    ctx.fillRect(x, y, w, h);
+  }
+  function clouds(ctx, cw, ch, t, col, alpha, vis) {
+    for (let i = 0; i < 9; i++) {
+      const w = cw * (0.3 + (i % 3) * 0.08);
+      const x = ((i * cw * 0.19 + t * (8 + (i % 4) * 5)) % (cw + w)) - w / 2;
+      stamp(ctx, softDot(col), x, -ch * 0.01 + (i % 2) * ch * 0.035, w, ch * (0.2 + (i % 3) * 0.04), alpha, vis);
+    }
+  }
+
+  function blossomBranch(ctx, ch, t, col, vis) {
+    const u = ch * 0.46;
+    ctx.save();
+    ctx.globalAlpha = clamp01(vis);
+    ctx.translate(-u * 0.04, u * 0.04);
+    ctx.rotate(Math.sin(t * 0.6) * 0.012);
+    ctx.strokeStyle = 'rgb(112,74,72)';
+    ctx.lineCap = 'round';
+    const limbs = [
+      [0, 0.02, 0.3, 0.02, 0.56, 0.2, 0.036], [0.56, 0.2, 0.72, 0.32, 0.92, 0.28, 0.02],
+      [0.3, 0.05, 0.36, 0.22, 0.34, 0.42, 0.016], [0.6, 0.23, 0.66, 0.4, 0.8, 0.5, 0.012], [0.16, 0.03, 0.26, -0.06, 0.44, -0.03, 0.014],
+    ];
+    for (const [x0, y0, cx, cy, x1, y1, lw] of limbs) {
+      ctx.lineWidth = lw * u;
+      ctx.beginPath(); ctx.moveTo(x0 * u, y0 * u); ctx.quadraticCurveTo(cx * u, cy * u, x1 * u, y1 * u); ctx.stroke();
+    }
+    const blooms = [[0.34, 0.42, 1], [0.4, 0.17, 0.75], [0.56, 0.2, 1.15], [0.74, 0.3, 0.8], [0.92, 0.28, 0.95], [0.8, 0.5, 0.85], [0.44, -0.02, 0.8], [0.24, 0.05, 0.6], [0.65, 0.39, 0.55], [0.12, 0.09, 0.9]];
+    const img = petal(col);
+    blooms.forEach(([bx, by, s], i) => {
+      ctx.save();
+      ctx.translate(bx * u, by * u);
+      ctx.rotate(i * 1.7 + Math.sin(t * 1.3 + i) * 0.06);
+      const r = u * 0.064 * s;
+      for (let k = 0; k < 5; k++) {
+        ctx.rotate(TAU / 5);
+        ctx.drawImage(img, -r * 0.55, -r * 1.12, r * 1.1, r * 1.12);
+      }
+      ctx.fillStyle = '#ffd46b';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.17, 0, TAU); ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
   }
 
   function updateWeather(canvas, st) {
@@ -875,9 +972,7 @@
         canvas.style.display = 'none';
       }
       weatherState.mode = 'off';
-      weatherState.pool.length = 0;
-      weatherState.bolts.length = 0;
-      weatherState.splashes.length = 0;
+      weatherState.pool.length = weatherState.bolts.length = weatherState.splashes.length = weatherState.meteors.length = 0;
       weatherState.flash = 0;
       return;
     }
@@ -891,225 +986,243 @@
     }
 
     const intensity = clamp(S.weatherIntensity || 1, 0.1, 4);
-    const windBase = (S.weatherWind || 0) * 180;
-    const audioMul = S.weatherAudio ? (0.85 + level * 0.85 + bass * 0.65) : 1;
-    const wind = windBase * (S.weatherAudio ? (0.8 + level * 1.1) : 1);
-    const tint = !!S.weatherTint;
+    const react = !!S.weatherAudio;
+    const beat = react ? bass : 0;
+    const audioMul = react ? 0.85 + level * 0.85 + bass * 0.65 : 1;
+    const wind = (S.weatherWind || 0) * 180 * (react ? 0.8 + level * 1.1 : 1);
+    const tinted = (base, mix, amount) => (S.weatherTint ? snap(mixRgb(base, mixRgb(curP, curS, mix > 0.5 ? 1 : 0), amount)) : base);
+    const scale = clamp(ch / 1080, 0.9, 1.8);
 
-    const baseCounts = { rain: 110, storm: 155, snow: 85, sakura: 42, embers: 68, starfall: 75 };
-    const areaFactor = clamp((innerWidth * innerHeight) / (1920 * 1080), 0.55, 1.6);
-    const targetCount = Math.min(lowFx ? 120 : 340, Math.round((baseCounts[mode] || 60) * intensity * areaFactor));
-
-    if (weatherState.mode !== mode) {
+    const baseCounts = { rain: 300, storm: 420, snow: 260, sakura: 90, embers: 170, starfall: 170 };
+    const area = clamp((innerWidth * innerHeight) / (1920 * 1080), 0.55, 1.6);
+    const target = Math.min(lowFx ? 130 : 520, Math.round((baseCounts[mode] || 60) * intensity * area));
+    const size = `${cw}x${ch}`;
+    if (weatherState.mode !== mode || weatherState.size !== size) {
       weatherState.mode = mode;
-      weatherState.pool.length = 0;
-      weatherState.bolts.length = 0;
-      weatherState.splashes.length = 0;
+      weatherState.size = size;
+      weatherState.pool.length = weatherState.bolts.length = weatherState.splashes.length = weatherState.meteors.length = 0;
       weatherState.flash = 0;
     }
-    while (weatherState.pool.length < targetCount) {
-      weatherState.pool.push(makeWeatherParticle(mode, cw, ch, true));
-    }
-    if (weatherState.pool.length > targetCount) weatherState.pool.length = targetCount;
+    while (weatherState.pool.length < target) weatherState.pool.push(makeWeatherParticle(cw, ch, true));
+    weatherState.pool.length = target;
+    weatherState.t += dt;
+    const t = weatherState.t;
 
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, cw, ch);
     ctx.save();
-    ctx.globalAlpha = clamp01(vis);
+    const respawn = (p, margin) => {
+      if (p.y > ch + margin) Object.assign(p, makeWeatherParticle(cw, ch, false));
+      if (p.y < -margin - 200) { p.y = ch + margin; p.x = Math.random() * cw; }
+      if (p.x > cw * 1.12) p.x -= cw * 1.24;
+      if (p.x < -cw * 0.12) p.x += cw * 1.24;
+    };
 
     if (mode === 'rain' || mode === 'storm') {
-      if (mode === 'storm') {
+      const storm = mode === 'storm';
+      if (storm) {
+        clouds(ctx, cw, ch, t, [26, 30, 48], 0.8, vis);
         weatherState.boltCooldown -= dt;
-        const bassSpike = S.weatherAudio && bass - weatherState.prevBass > 0.12 && bass > 0.34;
-        if (weatherState.boltCooldown <= 0 && (bassSpike || Math.random() < dt * (0.28 * intensity))) {
-          weatherState.boltCooldown = bassSpike ? 1.4 : 2.6 + Math.random() * 4.5;
-          const bCol = tint ? mixRgb(curP, [220, 238, 255], 0.65) : [215, 234, 255];
-          spawnLightningBolt(cw, ch, bCol);
-          weatherState.flash = lowFx ? 0.08 : 0.2;
+        const spike = react && bass - weatherState.prevBass > 0.12 && bass > 0.34;
+        if (weatherState.boltCooldown <= 0 && (spike || Math.random() < dt * 0.28 * intensity)) {
+          weatherState.boltCooldown = spike ? 1.4 : 2.6 + Math.random() * 4.5;
+          spawnLightningBolt(cw, ch, tinted([170, 196, 255], 0, 0.55));
         }
         weatherState.prevBass = bass;
-        if (weatherState.flash > 0.002) {
-          ctx.fillStyle = rgb(tint ? mixRgb(curP, [225, 238, 255], 0.7) : [220, 235, 255], weatherState.flash * vis);
-          ctx.fillRect(0, 0, cw, ch);
-          weatherState.flash *= Math.pow(0.08, dt * 6);
-        }
-      }
-
-      // Rain streaks
-      ctx.lineCap = 'round';
-      for (const p of weatherState.pool) {
-        p.x += (wind * p.z + p.vx * 0.2) * dt;
-        p.y += p.vy * audioMul * dt;
-        if (p.y > ch + 20) {
-          if (weatherState.splashes.length < 28 && Math.random() < 0.22) {
-            weatherState.splashes.push({ x: p.x, y: ch - 3 - Math.random() * 6, r: 1, maxR: (7 + Math.random() * 12) * p.z, alpha: 0.55 });
-          }
-          p.y = -25 - Math.random() * 60;
-          p.x = Math.random() * (cw * 1.25) - cw * 0.12;
-        }
-        if (p.x > cw + 60) p.x -= cw + 120;
-        if (p.x < -60) p.x += cw + 120;
-
-        const ang = Math.atan2(wind * p.z, p.vy * audioMul);
-        const dx = Math.sin(ang) * p.size * (mode === 'storm' ? 1.35 : 1.0);
-        const dy = Math.cos(ang) * p.size * (mode === 'storm' ? 1.35 : 1.0);
-        const col = tint ? mixRgb([195, 220, 255], mixRgb(curP, curS, p.mix), 0.36) : [200, 222, 255];
-        ctx.strokeStyle = rgb(col, clamp01((0.18 + p.z * 0.28) * (mode === 'storm' ? 1.15 : 1)));
-        ctx.lineWidth = Math.max(0.8, p.z * 1.25);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + dx, p.y + dy);
-        ctx.stroke();
-      }
-
-      // Bottom edge splash ripples
-      for (let i = weatherState.splashes.length - 1; i >= 0; i--) {
-        const sp = weatherState.splashes[i];
-        sp.r += dt * 42;
-        sp.alpha = clamp01(1 - sp.r / sp.maxR) * 0.45;
-        if (sp.r >= sp.maxR) { weatherState.splashes.splice(i, 1); continue; }
-        ctx.strokeStyle = rgb(tint ? mixRgb([210, 230, 255], curP, 0.35) : [215, 232, 255], sp.alpha);
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.28, 0, 0, TAU);
-        ctx.stroke();
-      }
-
-      // Forked lightning bolts
-      if (mode === 'storm') {
         ctx.globalCompositeOperation = 'lighter';
         for (let i = weatherState.bolts.length - 1; i >= 0; i--) {
           const b = weatherState.bolts[i];
           b.life += dt;
           if (b.life >= b.maxLife) { weatherState.bolts.splice(i, 1); continue; }
-          const a = clamp01(1 - b.life / b.maxLife);
-          for (const [x1, y1, x2, y2, depth] of b.segs) {
-            ctx.strokeStyle = rgb(b.col, a * (depth === 3 ? 0.55 : 0.32));
-            ctx.lineWidth = depth * 3.2;
-            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-            ctx.strokeStyle = rgb([255, 255, 255], a * 0.95);
-            ctx.lineWidth = Math.max(0.8, depth * 0.9);
-            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          // strike, go dark, strike again, fade
+          const k = b.life / b.maxLife;
+          const a = k < 0.18 ? 1 : k < 0.3 ? 0.15 : Math.pow(1 - (k - 0.3) / 0.7, 1.6);
+          stamp(ctx, softDot(snap(b.col)), b.x, 0, cw * 0.8, ch * 0.75, a * (lowFx ? 0.18 : 0.42), vis);
+          ctx.lineCap = ctx.lineJoin = 'round';
+          for (const [pts, weight] of b.paths) {
+            for (const [lw, col, alpha] of [[18, b.col, 0.14], [7, b.col, 0.4], [2.2, [255, 255, 255], 1]]) {
+              ctx.globalAlpha = clamp01(a * alpha * vis);
+              ctx.strokeStyle = rgb(col, 1);
+              ctx.lineWidth = lw * weight * scale * 1.2;
+              ctx.beginPath();
+              pts.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+              ctx.stroke();
+            }
           }
         }
         ctx.globalCompositeOperation = 'source-over';
       }
-    } else if (mode === 'snow') {
+      const drop = streak(tinted([196, 218, 255], 0, 0.4));
       for (const p of weatherState.pool) {
-        p.phase += dt * (1.2 + p.z * 0.8);
-        p.x += (wind * 0.45 * p.z + Math.sin(p.phase) * 26 * p.z) * dt;
-        p.y += p.vy * (S.weatherAudio ? 0.85 + level * 0.5 : 1) * dt;
-        if (p.y > ch + 20) { p.y = -20; p.x = Math.random() * cw; }
-        if (p.x > cw + 20) p.x = -20;
-        if (p.x < -20) p.x = cw + 20;
-        const col = tint ? mixRgb([255, 255, 255], mixRgb(curP, curS, p.mix), 0.25) : [248, 251, 255];
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 1.4);
-        g.addColorStop(0, rgb(col, 0.85 * clamp01(0.45 + p.z * 0.45)));
-        g.addColorStop(0.55, rgb(col, 0.3));
-        g.addColorStop(1, rgb(col, 0));
-        ctx.fillStyle = g;
+        const vx = wind * p.z + (storm ? 190 : 40) * p.z;
+        const vy = (900 + p.z * 700) * p.speed * audioMul * (storm ? 1.15 : 1) * scale;
+        p.x += vx * dt;
+        p.y += vy * dt;
+        const floor = ch * (p.z > 1 ? 1 : 0.985);
+        if (p.y > floor && p.y - vy * dt <= floor && weatherState.splashes.length < 60 && Math.random() < 0.3) {
+          weatherState.splashes.push({ x: p.x, y: floor - Math.random() * 8 * scale, z: p.z, life: 0 });
+        }
+        respawn(p, 60);
+        const len = (34 + p.z * 56) * (storm ? 1.3 : 1) * scale;
+        const wide = (1.8 + p.z * 2) * scale * (p.z > 1.2 ? 1.8 : 1);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(-Math.atan2(vx, vy));
+        stamp(ctx, drop, 0, 0, wide * 1.6, len, p.z > 1.2 ? 0.36 : 0.36 + p.z * 0.5, vis);
+        ctx.restore();
+      }
+      // splash crowns: a ripple and three thrown droplets
+      for (let i = weatherState.splashes.length - 1; i >= 0; i--) {
+        const sp = weatherState.splashes[i];
+        sp.life += dt * 2.6;
+        if (sp.life >= 1) { weatherState.splashes.splice(i, 1); continue; }
+        const r = (5 + sp.life * 22) * sp.z * scale;
+        ctx.globalAlpha = clamp01((1 - sp.life) * 0.7 * vis);
+        ctx.strokeStyle = 'rgb(214,232,255)';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.beginPath(); ctx.ellipse(sp.x, sp.y, r, r * 0.24, 0, 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgb(226,240,255)';
+        for (const d of [-1, 0.1, 1]) {
+          ctx.beginPath();
+          ctx.arc(sp.x + d * r * 0.9, sp.y - Math.sin(sp.life * Math.PI) * (20 - Math.abs(d) * 7) * sp.z * scale, 1.6 * sp.z * scale, 0, TAU);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = clamp01(vis);
+      const mist = tinted([150, 178, 220], 1, 0.3);
+      band(ctx, 0, ch * 0.86, cw, ch * 0.14, [[0, rgb(mist, 0)], [1, rgb(mist, storm ? 0.26 : 0.2)]]);
+    } else if (mode === 'snow') {
+      const col = tinted([244, 249, 255], 0, 0.22);
+      for (const p of weatherState.pool) {
+        p.phase += dt * (0.9 + p.z * 0.7);
+        p.spin += p.spinSpd * dt * 0.4;
+        p.x += (wind * 0.45 * p.z + Math.sin(p.phase) * 30 * p.z) * dt;
+        p.y += (46 + p.z * 62) * p.speed * (react ? 0.85 + level * 0.6 : 1) * scale * dt;
+        respawn(p, 60);
+        if (p.z > 1.2) {
+          stamp(ctx, softDot(col), p.x, p.y, 34 * p.z * scale, 34 * p.z * scale, 0.34, vis);
+        } else if (p.z > 0.65 && p.mix > 0.55) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.spin);
+          const s = (16 + p.mix * 18) * p.z * scale;
+          stamp(ctx, crystal(col), 0, 0, s, s, 0.9, vis);
+          ctx.restore();
+        } else {
+          const s = (8 + p.z * 11) * scale;
+          stamp(ctx, softDot(col), p.x, p.y, s, s, 0.65 + p.z * 0.35, vis);
+        }
+      }
+      // a soft drift settled along the bottom edge
+      for (const [base, amp, alpha, seed] of [[30, 16, 0.5, 2.1], [18, 10, 0.88, 0]]) {
+        ctx.globalAlpha = clamp01(vis);
+        const top = ch - (base + amp) * scale * 1.3;
+        const f = ctx.createLinearGradient(0, top, 0, ch);
+        f.addColorStop(0, rgb(col, alpha)); f.addColorStop(1, rgb(mixRgb(col, [150, 176, 222], 0.5), alpha));
+        ctx.fillStyle = f;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * 1.4, 0, TAU);
+        ctx.moveTo(0, ch);
+        for (let x = 0; x <= cw + 24; x += 24) {
+          const n = Math.sin(x * 0.0041 + seed) * 0.6 + Math.sin(x * 0.0113 + seed * 2) * 0.4;
+          ctx.lineTo(x, ch - (base + n * amp) * scale);
+        }
+        ctx.lineTo(cw, ch);
         ctx.fill();
       }
     } else if (mode === 'sakura') {
+      const col = tinted([255, 178, 208], 1, 0.35);
+      const img = petal(col);
       for (const p of weatherState.pool) {
-        p.phase += dt * (1.4 + p.z * 0.7);
+        p.phase += dt * (1.3 + p.z * 0.6);
         p.spin += p.spinSpd * dt;
-        p.x += (wind * 0.55 * p.z + Math.sin(p.phase) * 42 * p.z) * dt;
-        p.y += p.vy * (S.weatherAudio ? 0.8 + level * 0.55 : 1) * dt;
-        if (p.y > ch + 30) { p.y = -25; p.x = Math.random() * cw; }
-        if (p.x > cw + 30) p.x = -30;
-        if (p.x < -30) p.x = cw + 30;
-        const col = tint ? mixRgb([255, 184, 214], curS, 0.32) : [255, 188, 215];
+        p.x += (wind * 0.55 * p.z + 24 * p.z + Math.sin(p.phase) * 64 * p.z) * dt;
+        p.y += (52 + p.z * 58) * p.speed * (react ? 0.8 + level * 0.6 : 1) * scale * dt * (1 + Math.cos(p.phase * 2) * 0.35);
+        respawn(p, 60);
+        const s = (p.z > 1.2 ? 34 : 15 + p.z * 12) * scale * (p.z > 1.2 ? p.z : 1);
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.rotate(p.spin * 0.6);
-        ctx.scale(0.35 + Math.abs(Math.cos(p.spin)) * 0.65, 1);
-        ctx.fillStyle = rgb(col, clamp01(0.42 + p.z * 0.42));
-        ctx.beginPath();
-        ctx.moveTo(0, -p.size);
-        ctx.bezierCurveTo(p.size * 0.9, -p.size * 0.6, p.size * 0.9, p.size * 0.6, 0, p.size);
-        ctx.bezierCurveTo(-p.size * 0.9, p.size * 0.6, -p.size * 0.9, -p.size * 0.6, 0, -p.size);
-        ctx.fill();
+        ctx.rotate(p.spin * 0.6 + Math.sin(p.phase) * 0.6);
+        ctx.scale(1, 0.25 + Math.abs(Math.cos(p.spin * 1.3)) * 0.75); // tumbling
+        stamp(ctx, img, 0, 0, s, s * 1.12, p.z > 1.2 ? 0.65 : 0.7 + p.z * 0.3, vis);
         ctx.restore();
       }
+      blossomBranch(ctx, ch, t, col, vis);
     } else if (mode === 'embers') {
+      const hot = tinted([255, 132, 44], 0, 0.55);
+      ctx.globalAlpha = clamp01(vis);
+      band(ctx, 0, ch * 0.74, cw, ch * 0.26, [[0, rgb(hot, 0)], [1, rgb(hot, 0.2 + beat * 0.2 + level * 0.08)]]);
       ctx.globalCompositeOperation = 'lighter';
-      for (const p of weatherState.pool) {
-        p.phase += dt * (1.8 + p.z * 1.1);
-        p.x += (wind * 0.32 * p.z + Math.sin(p.phase) * 32) * dt;
-        p.y += p.vy * audioMul * dt;
-        if (p.y < -30) { p.y = ch + 20; p.x = Math.random() * cw; }
-        if (p.x > cw + 30) p.x = -30;
-        if (p.x < -30) p.x = cw + 30;
-        const tw = 0.4 + 0.6 * Math.sin(p.phase * 1.7);
-        const warm = p.mix < 0.5 ? [255, 165, 65] : [255, 226, 120];
-        const col = tint ? mixRgb(warm, mixRgb(curP, curS, p.mix), 0.55) : warm;
-        const r = p.size * (1.5 + level * 1.1);
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.2);
-        g.addColorStop(0, rgb([255, 255, 230], tw * 0.9));
-        g.addColorStop(0.35, rgb(col, tw * 0.55));
-        g.addColorStop(1, rgb(col, 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r * 2.2, 0, TAU);
-        ctx.fill();
+      for (let i = 0; i < 6; i++) {
+        stamp(ctx, softDot(hot), ((i + 0.5) / 6) * cw + Math.sin(t * 0.9 + i * 2) * cw * 0.05, ch,
+          cw * 0.24, ch * (0.13 + Math.sin(t * 2.3 + i * 1.3) * 0.03 + beat * 0.08), 0.34, vis);
       }
-      ctx.globalCompositeOperation = 'source-over';
+      const colors = [hot, tinted([255, 198, 92], 1, 0.55)];
+      for (const p of weatherState.pool) {
+        p.phase += dt * (1.6 + p.z);
+        const vx = wind * 0.32 * p.z + Math.sin(p.phase) * 46 + Math.sin(p.phase * 2.7) * 18;
+        const vy = -(56 + p.z * 90) * p.speed * audioMul * scale;
+        p.x += vx * dt;
+        p.y += vy * dt;
+        if (p.y < ch * (0.05 + p.mix * 0.55)) { p.y = ch + 20; p.x = Math.random() * cw; }
+        respawn(p, 60);
+        const life = clamp01((p.y / ch - (0.05 + p.mix * 0.55)) * 3); // burns out as it climbs
+        const c = colors[p.mix > 0.5 ? 1 : 0];
+        const flick = 0.65 + 0.35 * Math.sin(p.phase * 5 + p.mix * 9);
+        const s = (p.z > 1.2 ? 34 * p.z : 14 + p.z * 10) * scale * (1 + beat * 0.5);
+        stamp(ctx, softDot(c), p.x, p.y, s, s, life * flick * (p.z > 1.2 ? 0.5 : 1), vis);
+        if (p.z <= 1.2) {
+          ctx.globalAlpha = clamp01(life * flick * vis);
+          ctx.strokeStyle = 'rgb(255,240,205)';
+          ctx.lineWidth = (1.4 + p.z * 1.8) * scale;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - vx * 0.05, p.y - vy * 0.05); ctx.stroke();
+        }
+      }
     } else if (mode === 'starfall') {
+      const sky = tinted([70, 84, 170], 0, 0.6);
+      ctx.globalAlpha = clamp01(vis);
+      band(ctx, 0, 0, cw, ch * 0.45, [[0, rgb(sky, 0.3)], [1, rgb(sky, 0)]]);
       ctx.globalCompositeOperation = 'lighter';
-      // Twinkling background stars
+      const white = tinted([230, 238, 255], 0, 0.3), warm = tinted([255, 226, 188], 1, 0.4);
       for (const p of weatherState.pool) {
-        p.phase += dt * (1.2 + p.z * 1.8);
-        const tw = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(p.phase), 2);
-        const col = tint ? mixRgb([255, 255, 255], mixRgb(curP, curS, p.mix), 0.35) : [255, 255, 255];
-        ctx.fillStyle = rgb(col, tw * 0.72);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (0.7 + level * 0.45), 0, TAU);
-        ctx.fill();
+        p.phase += dt * (0.8 + p.z * 1.6);
+        const tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(p.phase), 2);
+        const x = (p.x + cw) % cw, y = ((p.y + ch) % ch) * (p.z > 1.2 ? 0.6 : 0.85);
+        const c = p.mix > 0.7 ? warm : white;
+        if (p.z > 1.2) {
+          const s = (30 + beat * 30) * p.z * scale;
+          stamp(ctx, glint(c), x, y, s, s, tw, vis);
+        } else {
+          const s = (6 + p.z * 7) * scale;
+          stamp(ctx, softDot(c), x, y, s, s, tw * (0.5 + p.z * 0.5), vis);
+        }
       }
-      // Shooting stars triggered organically or on beats
       weatherState.starCooldown -= dt;
-      if (weatherState.starCooldown <= 0 && (Math.random() < dt * (1.1 * intensity) || (S.weatherAudio && bass > 0.4 && Math.random() < 0.2))) {
-        weatherState.starCooldown = 0.45;
-        const speed = 520 + Math.random() * 480;
-        const ang = Math.PI * (0.2 + Math.random() * 0.14);
-        weatherState.bolts.push({
-          x: Math.random() * cw * 0.85,
-          y: Math.random() * ch * 0.42,
-          vx: Math.cos(ang) * speed,
-          vy: Math.sin(ang) * speed,
-          len: 90 + Math.random() * 140,
-          life: 0,
-          maxLife: 0.75 + Math.random() * 0.45,
-          col: tint ? mixRgb(curP, [255, 255, 255], 0.5) : [255, 255, 255],
+      if (weatherState.starCooldown <= 0 && (Math.random() < dt * 0.9 * intensity || (beat > 0.4 && Math.random() < 0.2))) {
+        weatherState.starCooldown = 0.5;
+        const speed = (760 + Math.random() * 640) * scale, ang = Math.PI * (0.16 + Math.random() * 0.12);
+        weatherState.meteors.push({
+          x: Math.random() * cw * 0.8, y: Math.random() * ch * 0.35, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+          len: (180 + Math.random() * 260) * scale, life: 0, maxLife: 0.8 + Math.random() * 0.5,
         });
       }
-      for (let i = weatherState.bolts.length - 1; i >= 0; i--) {
-        const s = weatherState.bolts[i];
-        s.life += dt;
-        if (s.life >= s.maxLife) { weatherState.bolts.splice(i, 1); continue; }
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        const mag = Math.hypot(s.vx, s.vy) || 1;
-        const tx = s.x - (s.vx / mag) * s.len;
-        const ty = s.y - (s.vy / mag) * s.len;
-        const a = clamp01(Math.sin((s.life / s.maxLife) * Math.PI));
-        const g = ctx.createLinearGradient(tx, ty, s.x, s.y);
-        g.addColorStop(0, rgb(s.col, 0));
-        g.addColorStop(0.75, rgb(s.col, a * 0.65));
-        g.addColorStop(1, rgb([255, 255, 255], a));
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(s.x, s.y);
-        ctx.stroke();
+      const tail = streak(white), head = glint([255, 255, 255]);
+      for (let i = weatherState.meteors.length - 1; i >= 0; i--) {
+        const m = weatherState.meteors[i];
+        m.life += dt;
+        if (m.life >= m.maxLife) { weatherState.meteors.splice(i, 1); continue; }
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        const a = clamp01(Math.sin((m.life / m.maxLife) * Math.PI));
+        const len = m.len * Math.min(1, m.life * 4);
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(-Math.atan2(m.vx, m.vy));
+        stamp(ctx, tail, 0, -len / 2, 7 * scale, len, a, vis);
+        ctx.restore();
+        stamp(ctx, head, m.x, m.y, 40 * scale, 40 * scale, a, vis);
       }
-      ctx.globalCompositeOperation = 'source-over';
     }
-
     ctx.restore();
   }
 
