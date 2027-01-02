@@ -3,7 +3,12 @@
 (() => {
   'use strict';
   const TAU = Math.PI * 2;
-  const make = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c; };
+  const make = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0);
+    c.getContext('2d', { willReadFrequently: false }).imageSmoothingQuality = 'high';
+    return c;
+  };
 
   // The square cover centred at full height (or width), with softened mirror images filling the rest
   function scene(img, w, h) {
@@ -38,7 +43,10 @@
   }
 
   function sample(source, cols, rows) {
-    const s = make(cols, rows), g = s.getContext('2d', { willReadFrequently: true });
+    const s = document.createElement('canvas');
+    s.width = cols; s.height = rows;
+    const g = s.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
     g.drawImage(source, 0, 0, cols, rows);
     return g.getImageData(0, 0, cols, rows).data;
   }

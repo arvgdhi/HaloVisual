@@ -1,5 +1,5 @@
 const {
-  app, BrowserWindow, Tray, Menu, Notification, nativeImage, screen, session, desktopCapturer, ipcMain, globalShortcut, powerMonitor, powerSaveBlocker,
+  dialog, app, BrowserWindow, Tray, Menu, Notification, nativeImage, screen, session, desktopCapturer, ipcMain, globalShortcut, powerMonitor, powerSaveBlocker,
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -71,7 +71,7 @@ const DISC_STYLES = [
   { id: 'sleeve', group: 'Records', name: 'Album Sleeve', desc: 'Rounded album cover sleeve with the spinning vinyl record sliding out.' },
 
   { id: 'laser', group: 'Visualizers & Pets', name: 'Laser Show', desc: 'Multi-beam concert lasers that sweep, split, and strobe with the beat.' },
-  { id: 'pet', group: 'Visualizers & Pets', name: 'Blob Pet', desc: 'A squishy companion whose mood, eyes, and accessories adapt to the music genre.' },
+  { id: 'pet', group: 'Visualizers & Pets', name: 'Stick Figure', desc: 'Nods to the beat, changes pose, and dozes off when the music stops.' },
   { id: 'orb', group: 'Visualizers & Pets', name: 'Plasma Core', desc: '3D harmonic energy orb morphing with bass, mids, and vocals.' },
   { id: 'waveform', group: 'Visualizers & Pets', name: 'Radial Spectrum', desc: 'Circular studio frequency analyzer with live oscilloscope wave.' },
   { id: 'cassette', group: 'Visualizers & Pets', name: 'Retro Cassette', desc: 'Translucent neon tape deck with progress-synced spools and VU meters.' },
@@ -171,6 +171,9 @@ const VIBE_PRESETS = [
 ];
 const ALL_CORNER_ZONES = ['tl', 't', 'tr', 'r', 'br', 'b', 'bl', 'l'];
 const ALL_EDGES = ['top', 'right', 'bottom', 'left'];
+const PET_CHARACTERS = ['headphones', 'cat', 'earbuds', 'beanie', 'cap', 'bucket', 'speaker'];
+const PET_POSES = ['auto', 'stand', 'sit', 'kick', 'lean'];
+const PET_COLORS = ['white', 'black', 'album', 'pink', 'blue', 'yellow', 'green'];
 const PET_MOODS = ['auto', 'pop', 'electronic', 'rock', 'hiphop', 'chill'];
 const LYRIC_COLORS = [
   ['White', 'white'], ['Match album art', 'album'], ['Pink', '#ff6bb5'], ['Cyan', '#4fe3ff'],
@@ -231,6 +234,9 @@ const DEFAULTS = {
   showDisc: true,
   discStyle: 'vinyl',
   petMood: 'auto',
+  petCharacter: 'headphones',
+  petPose: 'auto',
+  petColor: 'white',
   discSize: 200,
   discRot: 0,
   weather: 'off',
@@ -301,6 +307,9 @@ function loadSettings() {
     else settings.glowEdges = settings.glowEdges.filter((e) => ALL_EDGES.includes(e));
     if (!WEATHER_TYPES.some(([id]) => id === settings.weather)) settings.weather = 'off';
     if (!PET_MOODS.includes(settings.petMood)) settings.petMood = 'auto';
+    if (!PET_CHARACTERS.includes(settings.petCharacter)) settings.petCharacter = 'headphones';
+    if (!PET_POSES.includes(settings.petPose)) settings.petPose = 'auto';
+    if (!PET_COLORS.includes(settings.petColor)) settings.petColor = 'white';
     if (settings.halfDiscSide !== 'right') settings.halfDiscSide = 'left';
     if (!Array.isArray(settings.savedPresets)) settings.savedPresets = [];
     if (!SHAPES.some(([id]) => id === settings.shape)) settings.shape = 'corners';
@@ -376,7 +385,7 @@ function broadcast(channel, data) {
   for (const w of liveOverlays()) w.webContents.send(channel, data);
   if (channel === 'media' || channel === 'art') {
     sendPlayer({ [channel]: data });
-    if (channel === 'media') updateKeepAwake();
+    if (channel === 'media') { updateKeepAwake(); fetchSharpArt(); }
   }
 }
 
@@ -801,6 +810,9 @@ function sanitize(d) {
   if (d.halfDiscG === null) patch.halfDiscG = null;
   else if (d.halfDiscG && Number.isFinite(d.halfDiscG.x) && Number.isFinite(d.halfDiscG.y)) patch.halfDiscG = clampGlobal(d.halfDiscG);
   if (PET_MOODS.includes(d.petMood)) patch.petMood = d.petMood;
+  if (PET_CHARACTERS.includes(d.petCharacter)) patch.petCharacter = d.petCharacter;
+  if (PET_POSES.includes(d.petPose)) patch.petPose = d.petPose;
+  if (PET_COLORS.includes(d.petColor)) patch.petColor = d.petColor;
   if (WEATHER_TYPES.some(([id]) => id === d.weather)) patch.weather = d.weather;
   if (LYRIC_THEMES.some(([id]) => id === d.lyricTheme)) patch.lyricTheme = d.lyricTheme;
   if (Array.isArray(d.lyricCustomColors)) {
@@ -1286,6 +1298,7 @@ ipcMain.on('hs-act', (_e, name) => {
   if (name === 'toggle-edit') setEdit(!editMode);
   else if (name === 'open-player') openPlayer();
   else if (name === 'toggle-pause') { manualPaused = !manualPaused; reconcileOverlays(false); }
+  else if (name === 'reset-all') resetEverything();
   else if (name === 'reset-layout') commit({ lyricG: null, halfDiscG: null, discG: null, lyricRot: 0, discRot: 0 });
   else if (name === 'fit-box') { const r = styleDef(settings.lyricStyle).rec; commit({ lyricW: r[0], lyricH: r[1], boxAuto: true }); }
   else if (name === 'check-update') checkForUpdates(true);
@@ -1321,6 +1334,26 @@ function loadSystemFonts() {
   });
 }
 
+// ---------- back to a fresh install ----------
+async function resetEverything() {
+  const parent = settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined;
+  const options = {
+    type: 'warning',
+    buttons: ['Cancel', 'Reset everything'],
+    defaultId: 0,
+    cancelId: 0,
+    message: 'Reset Halo to its default settings?',
+    detail: 'Every setting and on-screen position goes back to how it was on first launch. Your saved looks are kept.',
+  };
+  const { response } = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
+  if (response !== 1) return;
+  setEdit(false);
+  const fresh = structuredClone(DEFAULTS);
+  delete fresh.savedPresets; // the person's own work
+  delete fresh.playerTour;
+  commit(fresh);
+}
+
 // ---------- full-screen player ----------
 let playerWin = null;
 let awakeId = null;
@@ -1345,6 +1378,7 @@ function playerState() {
     settings: { ...settings },
     media: lastMedia || { none: true },
     art: lastArt,
+    hiArt: hiArt && hiArt.key === currentKey ? hiArt.b64 : null,
     shapes: SHAPES,
     displays: displayList(),
     windowDisplay: playerOpen() ? screen.getDisplayMatching(playerWin.getBounds()).id : playerScreen().id,
@@ -1379,8 +1413,32 @@ function openPlayer() {
   win.on('leave-full-screen', changed);
   win.on('closed', () => { playerWin = null; updateKeepAwake(); reconcileOverlays(true); });
 }
+// a large copy of the cover, only for the full-screen player
+let hiArt = null; // { key, b64 }
+async function fetchSharpArt() {
+  const m = lastMedia, key = currentKey;
+  if (!playerOpen() || !m || m.none || !key || (hiArt && hiArt.key === key)) return;
+  hiArt = { key, b64: null };
+  sendPlayer({ hiArt: null });
+  if (!m.title || !m.artist || !canQueryExternalApis(m)) return;
+  try {
+    const term = `${m.artist} ${mediaFilter.cleanTitle(m.title) || m.title}`;
+    const r = await fetchJson(`https://itunes.apple.com/search?${new URLSearchParams({ term, entity: 'song', limit: '5' })}`);
+    const meta = r && mediaFilter.pickBestItunesMeta(m, r.results);
+    const url = meta && meta.artworkUrl100 && meta.artworkUrl100.replace('100x100bb', '1500x1500bb');
+    if (!url || !isTrustedArtUrl(url)) return;
+    const res = await fetch(url, { headers: { 'User-Agent': apiUserAgent() }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return;
+    const b64 = Buffer.from(await res.arrayBuffer()).toString('base64');
+    if (currentKey !== key) return;
+    hiArt = { key, b64 };
+    sendPlayer({ hiArt: b64 });
+  } catch (e) { console.log('[art] large cover failed:', e.message); }
+}
+
 // the player always wants a cover, even if nothing on the desktop does
 function requestArt() {
+  fetchSharpArt();
   if (lastArt || !lastMedia || lastMedia.none) return;
   if (lastMedia.hasThumb && mediaProc && mediaProc.stdin.writable) {
     thumbRequestedFor = currentKey;

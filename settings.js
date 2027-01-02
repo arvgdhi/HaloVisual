@@ -258,7 +258,7 @@ const DISC_THUMBS = {
   sleeve: () => T('<svg viewBox="0 0 190 118"><defs><linearGradient id="sl-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5e5ce6"/><stop offset="100%" stop-color="#ff375f"/></linearGradient></defs><circle cx="116" cy="59" r="35" fill="#111218" stroke="#2c2e38" stroke-width="1.2"/><circle cx="116" cy="59" r="12" fill="#ff375f"/><circle cx="116" cy="59" r="3" fill="#0d0e12"/><rect x="38" y="17" width="76" height="84" rx="10" fill="url(#sl-g)" stroke="#fff" stroke-opacity=".22" stroke-width="1"/></svg>'),
 
   laser: () => T('<svg viewBox="0 0 190 118"><g stroke-linecap="round"><path d="M95 96 L32 10 L58 10 Z" fill="#00f5d4" fill-opacity=".18"/><path d="M95 96 L78 8 L112 8 Z" fill="#7c5cff" fill-opacity=".24"/><path d="M95 96 L132 10 L158 10 Z" fill="#ff2a85" fill-opacity=".18"/><line x1="56" y1="96" x2="26" y2="12" stroke="#00f5d4" stroke-width="2.2"/><line x1="95" y1="96" x2="95" y2="8" stroke="#fff" stroke-width="2.4"/><line x1="95" y1="96" x2="132" y2="14" stroke="#7c5cff" stroke-width="2"/><line x1="134" y1="96" x2="168" y2="14" stroke="#ff2a85" stroke-width="2.2"/></g><rect x="44" y="92" width="102" height="10" rx="5" fill="#1b1e2e" stroke="#7c5cff" stroke-opacity=".6"/></svg>'),
-  pet: () => T('<svg viewBox="0 0 190 118"><defs><radialGradient id="pet-g" cx="38%" cy="32%"><stop offset="0%" stop-color="#ffd1ff"/><stop offset="55%" stop-color="#ff5fa2"/><stop offset="100%" stop-color="#7c5cff"/></radialGradient></defs><ellipse cx="95" cy="94" rx="34" ry="7" fill="rgba(0,0,0,.4)"/><path d="M62 60 C62 34 80 24 95 24 C112 24 128 34 128 60 C128 84 114 90 95 90 C76 90 62 84 62 60 Z" fill="url(#pet-g)"/><ellipse cx="81" cy="40" rx="9" ry="4.5" transform="rotate(-24 81 40)" fill="#fff" fill-opacity=".4"/><rect x="70" y="50" width="22" height="12" rx="4" fill="#111320"/><rect x="98" y="50" width="22" height="12" rx="4" fill="#111320"/><rect x="90" y="53" width="10" height="4" fill="#111320"/><path d="M88 70 Q95 76 102 70" stroke="#151722" stroke-width="2.5" fill="none" stroke-linecap="round"/><text x="136" y="38" fill="#ffe66d" font-size="14">✦</text></svg>'),
+  pet: () => T('<svg viewBox="0 0 190 118" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="95" cy="34" r="13"/><path d="M95 47v32M95 56l-17 12M95 56l18 9M95 79l-14 26M95 79l14 26"/><path stroke="#ff5fa2" d="M80 33a15 15 0 0 1 30 0"/><g fill="#ff5fa2" stroke="none"><rect x="76" y="29" width="8" height="13" rx="3.5"/><rect x="106" y="29" width="8" height="13" rx="3.5"/></g></svg>'),
   orb: () => T('<svg viewBox="0 0 190 118"><defs><radialGradient id="orb-g" cx="36%" cy="32%"><stop offset="0%" stop-color="#fff"/><stop offset="40%" stop-color="#00f5d4"/><stop offset="100%" stop-color="#7c5cff" stop-opacity=".2"/></radialGradient></defs><ellipse cx="95" cy="59" rx="58" ry="18" fill="none" stroke="#ff4fa3" stroke-opacity=".65" stroke-width="1.6" transform="rotate(-14 95 59)"/><circle cx="95" cy="59" r="34" fill="url(#orb-g)"/><circle cx="148" cy="47" r="3" fill="#fff"/></svg>'),
   waveform: () => T('<svg viewBox="0 0 190 118"><circle cx="95" cy="59" r="22" fill="#7c5cff" fill-opacity=".55" stroke="#fff" stroke-opacity=".4"/><g stroke-linecap="round" stroke-width="3"><line x1="95" y1="30" x2="95" y2="14" stroke="#00f5d4"/><line x1="116" y1="38" x2="128" y2="26" stroke="#7c5cff"/><line x1="124" y1="59" x2="142" y2="59" stroke="#ff4fa3"/><line x1="116" y1="80" x2="128" y2="92" stroke="#7c5cff"/><line x1="95" y1="88" x2="95" y2="104" stroke="#00f5d4"/><line x1="74" y1="80" x2="62" y2="92" stroke="#7c5cff"/><line x1="66" y1="59" x2="48" y2="59" stroke="#ff4fa3"/><line x1="74" y1="38" x2="62" y2="26" stroke="#7c5cff"/></g></svg>'),
   cassette: () => T('<svg viewBox="0 0 190 118"><rect x="40" y="24" width="110" height="70" rx="10" fill="#171926" stroke="#7c5cff" stroke-opacity=".7" stroke-width="1.5"/><rect x="49" y="32" width="92" height="40" rx="6" fill="#2c2246"/><rect x="64" y="42" width="62" height="20" rx="10" fill="#0d0f18"/><circle cx="78" cy="52" r="7" fill="#eef2ff"/><circle cx="112" cy="52" r="7" fill="#eef2ff"/><rect x="62" y="80" width="10" height="5" rx="2" fill="#00f5d4"/><rect x="76" y="80" width="10" height="5" rx="2" fill="#00f5d4"/><rect x="90" y="80" width="10" height="5" rx="2" fill="#7c5cff"/><rect x="104" y="80" width="10" height="5" rx="2" fill="#ff4fa3"/><rect x="118" y="80" width="10" height="5" rx="2" fill="#33384d"/></svg>'),
@@ -292,7 +292,7 @@ let styleFilter = 'All';
 function styleSnapshot() {
   const keys = ['lyricStyle', 'pastLines', 'futureLines', 'lineBlur', 'lyricTheme', 'lyricCustomCount', 'lyricCustomColors',
     'lyricHueShift', 'lyricHueCycle', 'lyricHueSpeed', 'halfDiscSide', 'glow', 'shape', 'cornerZones', 'glowEdges', 'useAlbum',
-    'rainbow', 'primary', 'secondary', 'weather', 'weatherIntensity', 'weatherWind', 'weatherTint', 'showDisc', 'discStyle', 'petMood', 'effectScale'];
+    'rainbow', 'primary', 'secondary', 'weather', 'weatherIntensity', 'weatherWind', 'weatherTint', 'showDisc', 'discStyle', 'petMood', 'petCharacter', 'petPose', 'petColor', 'effectScale'];
   return Object.fromEntries(keys.map((k) => [k, S()[k]]));
 }
 function cardFor(id, name, desc, thumb, pick, on) {
@@ -601,20 +601,11 @@ function buildExtras(sec) {
     return card;
   }));
 
-  const petHint = h('span', null, 'Uses track genre or live spectral analysis');
-  const petRow = row('Blob Pet mood', petHint, h('div', { class: 'chips' },
-    chip('Auto (genre)', () => set({ petMood: 'auto' }), () => S().petMood === 'auto'),
-    chip('Pop', () => set({ petMood: 'pop' }), () => S().petMood === 'pop'),
-    chip('EDM', () => set({ petMood: 'electronic' }), () => S().petMood === 'electronic'),
-    chip('Rock', () => set({ petMood: 'rock' }), () => S().petMood === 'rock'),
-    chip('Hip-Hop', () => set({ petMood: 'hiphop' }), () => S().petMood === 'hiphop'),
-    chip('Chill', () => set({ petMood: 'chill' }), () => S().petMood === 'chill'),
-  ), true);
-  updaters.push(() => {
-    const np = st.nowPlaying;
-    petHint.textContent = np && np.genre ? `Detected genre: ${np.genre} (${np.mood})` : 'Uses track genre metadata or live audio spectrum fallback';
-  });
-
+  const petChips = (key, list) => h('div', { class: 'chips' }, list.map(([id, label]) => chip(label, () => set({ [key]: id }), () => (S()[key] || list[0][0]) === id)));
+  const petRow = h('div', null,
+    row('Character', null, petChips('petCharacter', [['headphones', 'Headphones'], ['cat', 'Cat-ear headphones'], ['earbuds', 'Earbuds and phone'], ['beanie', 'Beanie and mug'], ['cap', 'Cap'], ['bucket', 'Bucket hat'], ['speaker', 'Speaker']]), true),
+    row('Pose', 'Dozes off whenever the music is paused', petChips('petPose', [['auto', 'Mix it up'], ['stand', 'Standing'], ['sit', 'Sitting'], ['kick', 'Kicking feet'], ['lean', 'Leaning']]), true),
+    row('Colour', null, petChips('petColor', [['white', 'White'], ['black', 'Black'], ['album', 'Album'], ['pink', 'Pink'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['green', 'Green']]), true));
   updaters.push(() => { petRow.hidden = S().discStyle !== 'pet'; });
   comp.append(
     mod(
@@ -698,7 +689,8 @@ function buildApp(sec) {
       row('Now-playing card on new songs', null, toggle('trackToast')),
       row('Hide after pause', '0 keeps everything visible', slider('fadeSec', { rmin: 0, rmax: 60, min: 0, max: 300, step: 1, unit: 's', zero: 'never' })),
       row('Only react to music', 'Ignores videos in your browser', toggle('musicOnly')),
-      row('Put everything back', 'Resets lyric and companion positions', h('button', { class: 'btn', type: 'button', onclick: () => hs.act('reset-layout') }, 'Reset positions'))),
+      row('Put everything back', 'Resets lyric and companion positions', h('button', { class: 'btn', type: 'button', onclick: () => hs.act('reset-layout') }, 'Reset positions')),
+      row('Reset to default state', 'All settings and positions. Saved looks are kept.', h('button', { class: 'btn danger', type: 'button', onclick: () => hs.act('reset-all') }, 'Reset everything'))),
     head('Performance'),
     mod(
       row('', null, quality, true),

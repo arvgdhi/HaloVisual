@@ -1,6 +1,6 @@
 # Halo
 
-Free Windows desktop overlay: volumetric music-reactive edge glow & weather, synced lyrics in 27 styles, spinning records, a laser show, and a genre-reactive Blob Pet.
+Free Windows desktop overlay: volumetric music-reactive edge glow & weather, synced lyrics in 27 styles, spinning records, a laser show, and a genre-reactive stick figure.
 
 Works with anything in the Windows media controls (Spotify app, Spotify web in Chrome/Edge, Apple Music, Media Player).
 <img width="2878" height="1799" alt="Screenshot 2026-11-24 201501" src="https://github.com/user-attachments/assets/8c3a4c30-7907-438b-9db9-c2fede447ada" />
@@ -35,8 +35,8 @@ Open it from the settings window, the tray menu or the shortcut. The cover of wh
 - **Styles**: lyrics on or off, every lyric style in one gallery, and ready-made or saved looks.
 - **Text**: font, size, weight, alignment, colour themes, lines shown and timing.
 - **Light**: edge light on or off, shape, album-cover colours or your own, thickness, spill, beat reaction.
-- **Extras**: companions (records, lasers, Blob Pet, visualizers) and weather.
-- **App**: player, desktop behaviour, performance, startup, privacy, updates, shortcuts.
+- **Extras**: companions (records, lasers, stick figure, visualizers) and weather.
+- **App**: player, desktop behaviour, performance, startup, privacy, updates, shortcuts, and reset to default settings.
 
 Less common controls sit under **More options** on each tab.
 

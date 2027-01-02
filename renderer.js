@@ -26,7 +26,7 @@ let S = {
   lyricW: 760, lyricH: 170, pastLines: 0, futureLines: 1, lineBlur: false, fadeSec: 10, musicOnly: true,
   audioReactive: true, paused: false, pauseReason: null,
   perf: { fpsCap: 60, glowQuality: 'medium', reducedEffects: false, ecoActive: false },
-  showDisc: true, discStyle: 'vinyl', petMood: 'auto', discSize: 200, lyricRot: 0, discRot: 0,
+  showDisc: true, discStyle: 'vinyl', petMood: 'auto', petCharacter: 'headphones', petPose: 'auto', petColor: 'white', discSize: 200, lyricRot: 0, discRot: 0,
   weather: 'off', weatherIntensity: 1, weatherWind: 0.25, weatherAudio: true, weatherTint: true,
   trackToast: true,
   lyricPos: { x: innerWidth / 2, y: innerHeight * 0.84 }, discPos: { x: innerWidth * 0.11, y: innerHeight * 0.76 },

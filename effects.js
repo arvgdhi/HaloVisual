@@ -148,44 +148,30 @@
     neon(ctx, conic(ctx, w, h, st), Math.max(1.5, S.thickness * 0.55 * (1 + bass * 0.7)), (0.75 + level * 0.25) * vis, (lowFx ? 6 : 12) * S.glowSize * (1 + level * 0.8), 0.7);
   }
 
-  // ---- Corner light: wide, shallow leaks that run along the edges they touch.
+  // ---- Corner light: a circle of colour breathing in each corner.
   function drawCorners(ctx, w, h, st) {
-    const { S, now, level, bass, curP, curS, vis, fxScale } = st;
-    const zones = Array.isArray(S.cornerZones) ? S.cornerZones : ['tl', 'tr', 'br', 'bl'];
-    const R = (260 + (level * 260 + bass * 180) * fxScale) * S.glowSize + S.thickness * 4;
+    const { S, now, level, curP, curS, vis } = st;
+    const R = (220 + level * 420) * S.glowSize + S.thickness * 6;
     const anchors = {
-      tl: [0, 0, 0], tr: [w, 0, 1], br: [w, h, 0], bl: [0, h, 1],
-      t: [w / 2, 0, 0.5], b: [w / 2, h, 0.5], l: [0, h / 2, 0.25], r: [w, h / 2, 0.75],
+      tl: [0, 0, curP], tr: [w, 0, curS], br: [w, h, curP], bl: [0, h, curS],
+      t: [w / 2, 0, curP], r: [w, h / 2, curS], b: [w / 2, h, curP], l: [0, h / 2, curS],
     };
-    const pool = (x, y, rx, ry, col, a) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(rx, ry);
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      [[0, 1], [0.18, 0.66], [0.4, 0.3], [0.68, 0.08], [1, 0]].forEach(([p, m]) => g.addColorStop(p, rgb(col, m * a)));
-      ctx.fillStyle = g;
-      ctx.fillRect(-1, -1, 2, 2);
-      ctx.restore();
-    };
+    const zones = Array.isArray(S.cornerZones) ? S.cornerZones : ['tl', 'tr', 'br', 'bl'];
     ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (0.5 + level * 0.5) * vis;
     zones.forEach((z, i) => {
-      const at = anchors[z];
-      if (!at) return;
-      const [x, y, m] = at;
-      const col = mixRgb(curP, curS, m);
-      const breathe = 0.9 + 0.1 * Math.sin(now / 900 + i * 1.7);
-      const a = clamp01((0.6 + level * 0.4) * vis);
-      const corner = z.length === 2, horiz = z === 't' || z === 'b';
-      const long = R * 1.9 * breathe, short = R * 0.55 * breathe;
-      if (corner) {
-        pool(x, y, long, short, col, a * 0.8);
-        pool(x, y, short, long * 0.8, col, a * 0.8);
-        pool(x, y, R * 0.45, R * 0.45, mixRgb(col, WHITE, 0.45), a * 0.85);
-      } else {
-        pool(x, y, horiz ? Math.max(long, w * 0.45) : short, horiz ? short : Math.max(long, h * 0.45), col, a * 0.9);
-        pool(x, y, horiz ? w * 0.22 : R * 0.14, horiz ? R * 0.14 : h * 0.22, mixRgb(col, WHITE, 0.5), a * 0.8);
-      }
+      if (!anchors[z]) return;
+      const [x, y, col] = anchors[z];
+      const rad = R * (0.75 + 0.25 * Math.sin(now / 700 + i * 1.6));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, rgb(col, 0.85)); g.addColorStop(0.45, rgb(col, 0.3)); g.addColorStop(1, rgb(col, 0));
+      ctx.fillStyle = g;
+      const rx = Math.max(0, x - rad), ry = Math.max(0, y - rad);
+      const rw = Math.min(w, x + rad) - rx, rh = Math.min(h, y + rad) - ry;
+      if (rw > 0 && rh > 0) ctx.fillRect(rx, ry, rw, rh);
     });
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   // ---- Liquid silk: three fine strands per edge that drift over each other.
@@ -540,106 +526,179 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  // ---------- blob pet ----------
-  function drawBlobPet(ctx, s, st) {
-    const { level, bass, curP, curS, dt, mood, playing, demo } = st;
+  // ---------- stick figure ----------
+  const PET_INKS = { white: [245, 246, 250], black: [24, 25, 32], pink: [255, 130, 190], blue: [92, 170, 255], yellow: [255, 212, 70], green: [110, 226, 150] };
+  // joints in a 100x100 box: neck, hip, head, two arms (elbow, hand) and two legs (knee, foot)
+  function petPose(name, t, playing, bop) {
+    const sway = playing ? Math.sin(t * Math.PI) : 0;
+    if (name === 'sleep') {
+      const breathe = Math.sin(t * 1.1) * 0.8;
+      return { head: [24, 75], tilt: -1.25, neck: [34, 77], hip: [56, 78 - breathe], floor: 85,
+        arms: [[[38, 84], [24, 84]], [[48, 82 - breathe], [56, 84]]], legs: [[[70, 72], [76, 84]], [[72, 80], [88, 83]]] };
+    }
+    if (name === 'kick') {
+      const k = playing ? Math.sin(t * Math.PI) : Math.sin(t * 1.4) * 0.5;
+      return { head: [48, 28], neck: [49, 39], hip: [50, 61], ledge: 62,
+        arms: [[[38, 50], [33, 61]], [[61, 50], [66, 61]]], legs: [[[42, 66], [38 + k * 8, 84 - Math.max(0, k) * 6]], [[58, 66], [62 - k * 8, 84 - Math.max(0, -k) * 6]]] };
+    }
+    if (name === 'sit') {
+      return { head: [50 + sway, 40], neck: [50, 51], hip: [50, 74], floor: 85,
+        arms: [[[37, 63], [36, 76]], [[63, 63], [64, 76]]], legs: [[[28, 80], [56, 84]], [[72, 80], [44, 84]]] };
+    }
+    if (name === 'lean') {
+      const tap = playing ? bop * 3 : 0;
+      return { head: [62, 27], neck: [63, 38], hip: [60, 60], wall: 73, floor: 88,
+        arms: [[[52, 50], [62, 55]], [[71, 49], [58, 54]]], legs: [[[52, 73], [48, 87 - tap]], [[64, 74], [40, 87]]] };
+    }
+    const step = sway * 1.6;
+    return { head: [50 + sway, 25], neck: [50 + step * 0.4, 36], hip: [50 + step, 60], floor: 88,
+      arms: [[[39 + step, 47], [34, 57 - sway * 3]], [[61 + step, 47], [66, 57 + sway * 3]]], legs: [[[43, 74], [39, 87]], [[57, 74], [61, 87]]] };
+  }
+
+  function drawStickFigure(ctx, s, st) {
+    const { S, level, bass, curP, curS, dt, playing, demo } = st;
     const active = playing || demo;
-    const m = active ? (mood || 'pop') : 'sleep';
-    const tint = { pop: [255, 140, 196], electronic: [70, 232, 214], rock: [255, 98, 86], hiphop: [178, 126, 255], chill: [138, 214, 170], sleep: [146, 156, 196] }[m] || [255, 140, 196];
-    const top = mixRgb(curP, tint, 0.65), bottom = mixRgb(curS, tint, 0.3);
-    const tempo = { rock: 7.4, electronic: 6.6, hiphop: 4.6, chill: 2.6, sleep: 1.2 }[m] || 5.2;
-    comp.pet += dt * tempo;
-    const t = comp.pet;
-    // spring the body on each kick
-    if (beatEdge(st, 0.22)) comp.squashV += 2.6 * clamp(bass, 0.3, 1);
-    comp.squashV += (-comp.squash * 190 - comp.squashV * 12) * dt;
+    const who = S.petCharacter || 'headphones';
+    const ink = S.petColor === 'album' ? mixRgb(curP, WHITE, 0.3) : PET_INKS[S.petColor] || PET_INKS.white;
+    const edge = S.petColor === 'black' ? 'rgba(255,255,255,0.85)' : 'rgba(8,9,14,0.7)';
+    const accent = mixRgb(curS, WHITE, 0.15);
+
+    // head bop: a steady nod, kicked harder by each beat
+    comp.pet += dt * (active ? 1.9 : 0.6);
+    if (beatEdge(st, 0.2)) comp.squashV += 7 * clamp(bass, 0.3, 1);
+    comp.squashV += (-comp.squash * 160 - comp.squashV * 13) * dt;
     comp.squash += comp.squashV * dt;
-    const hop = active && m !== 'chill' ? Math.abs(Math.sin(t * 0.5)) * (0.02 + level * 0.07) : 0;
-    const sq = clamp(comp.squash, -0.25, 0.25) + Math.sin(t * 0.5) * 0.018;
+    const t = comp.pet;
+    const bop = active ? clamp(comp.squash * 1.6 + Math.max(0, Math.sin(t * TAU)) * (0.2 + level * 0.5), -0.6, 1.2) : 0;
 
-    const cx = s * 0.5, floor = s * 0.8, r = s * 0.25;
-    const bw = r * (1 + sq), bh = r * (0.94 - sq);
-    const cy = floor - bh - hop * s;
+    let pose = S.petPose || 'auto';
+    if (!active) pose = 'sleep';
+    else if (pose === 'auto') pose = ['stand', 'kick', 'lean', 'sit'][Math.floor(t / 36) % 4];
+    const p = petPose(pose, t, active, bop);
+    const head = [p.head[0] + bop * 0.8, p.head[1] + bop * 3.2];
+    const neck = [p.neck[0], p.neck[1] + bop * 0.9];
+    const tilt = (p.tilt || 0) + (active ? Math.sin(t * Math.PI) * 0.09 + bop * 0.06 : 0);
 
-    const sh = ctx.createRadialGradient(cx, floor, 0, cx, floor, bw * 1.2);
-    sh.addColorStop(0, `rgba(0,0,0,${0.34 - hop * 2})`);
-    sh.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.save();
-    ctx.translate(0, floor); ctx.scale(1, 0.18); ctx.translate(0, -floor);
-    ctx.fillStyle = sh;
-    ctx.fillRect(cx - bw * 1.3, floor - bw * 1.3, bw * 2.6, bw * 2.6);
-    ctx.restore();
+    ctx.scale(s / 100, s / 100);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    // every shape gets a contrasting edge so it reads on any wallpaper
+    const line = (path, width = 3.4, col = ink) => {
+      ctx.strokeStyle = edge; ctx.lineWidth = width + 1.6; ctx.stroke(path);
+      ctx.strokeStyle = rgb(col); ctx.lineWidth = width; ctx.stroke(path);
+    };
+    const solid = (path, col) => {
+      ctx.strokeStyle = edge; ctx.lineWidth = 1.6; ctx.stroke(path);
+      ctx.fillStyle = rgb(col); ctx.fill(path);
+    };
+    const poly = (...pts) => { const q = new Path2D(); pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); return q; };
+    const box = (x, y, w, h, r) => { const q = new Path2D(); q.roundRect(x, y, w, h, r); return q; };
+    const dot = (x, y, r) => { const q = new Path2D(); q.arc(x, y, r, 0, TAU); return q; };
 
-    // body: a flat-bottomed dome
-    const body = new Path2D();
-    body.moveTo(cx - bw, cy + bh * 0.15);
-    body.bezierCurveTo(cx - bw, cy - bh * 1.22, cx + bw, cy - bh * 1.22, cx + bw, cy + bh * 0.15);
-    body.bezierCurveTo(cx + bw * 1.04, cy + bh * 1.12, cx + bw * 0.55, cy + bh, cx, cy + bh);
-    body.bezierCurveTo(cx - bw * 0.55, cy + bh, cx - bw * 1.04, cy + bh * 1.12, cx - bw, cy + bh * 0.15);
-    const fill = ctx.createLinearGradient(cx - bw, cy - bh, cx + bw * 0.6, cy + bh);
-    fill.addColorStop(0, rgb(mixRgb(top, WHITE, 0.42)));
-    fill.addColorStop(0.45, rgb(top));
-    fill.addColorStop(1, rgb(bottom));
-    ctx.fillStyle = fill;
-    ctx.fill(body);
-    ctx.save();
-    ctx.clip(body);
-    const rim = ctx.createRadialGradient(cx - bw * 0.3, cy - bh * 0.45, r * 0.1, cx, cy, r * 1.5);
-    rim.addColorStop(0, 'rgba(255,255,255,0.3)');
-    rim.addColorStop(0.55, 'rgba(255,255,255,0)');
-    rim.addColorStop(1, 'rgba(20,10,50,0.45)');
-    ctx.fillStyle = rim;
-    ctx.fillRect(cx - bw * 1.2, cy - bh * 1.3, bw * 2.4, bh * 2.6);
-    ctx.restore();
+    // scenery
+    if (p.floor) line(poly([10, p.floor + 2.5], [90, p.floor + 2.5]), 1.2, mixRgb(curP, WHITE, 0.25));
+    if (p.ledge) line(poly([18, p.ledge + 2], [82, p.ledge + 2]), 3, mixRgb(curP, WHITE, 0.25));
+    if (p.wall) line(poly([p.wall, 12], [p.wall, p.floor + 2.5]), 2.4, mixRgb(curP, WHITE, 0.25));
 
-    // face
-    comp.blink -= dt; comp.nextBlink -= dt;
-    if (comp.nextBlink <= 0) { comp.blink = 0.13; comp.nextBlink = 2 + Math.random() * 3.5; }
-    const ex = bw * 0.36, ey = cy - bh * 0.02, er = r * 0.12;
-    const ink = 'rgb(28,18,44)';
-    ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineCap = 'round'; ctx.lineWidth = r * 0.055;
-    const shades = m === 'electronic' || m === 'hiphop';
-    const closed = m === 'sleep' || m === 'chill' || comp.blink > 0;
-    for (const side of [-1, 1]) {
-      const x = cx + side * ex;
-      if (shades) {
-        ctx.beginPath(); ctx.roundRect(x - er * 1.7, ey - er * 1.1, er * 3.4, er * 2.1, er); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x - er, ey - er * 0.7, er * 0.5, er * 0.9); ctx.fillStyle = ink;
-      } else if (closed) {
-        ctx.beginPath(); ctx.arc(x, ey, er, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.ellipse(x, ey, er, er * 1.28, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + er * 0.32, ey - er * 0.45, er * 0.38, 0, TAU); ctx.fill(); ctx.fillStyle = ink;
-      }
-    }
-    if (shades) { ctx.beginPath(); ctx.moveTo(cx - ex + er, ey - er * 0.5); ctx.lineTo(cx + ex - er, ey - er * 0.5); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(255,90,140,0.32)';
-    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + side * bw * 0.6, ey + r * 0.23, er * 1.2, er * 0.7, 0, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = ink;
-    const open = m === 'rock' || (active && bass > 0.55);
-    ctx.beginPath();
-    if (open) { ctx.ellipse(cx, ey + r * 0.3, r * 0.09, r * (0.07 + bass * 0.08), 0, 0, TAU); ctx.fill(); }
-    else { ctx.arc(cx, ey + r * 0.2, r * 0.11, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
-
-    if (m !== 'sleep') { // headphones
-      ctx.strokeStyle = 'rgb(236,238,248)'; ctx.lineWidth = r * 0.09;
-      ctx.beginPath(); ctx.ellipse(cx, cy - bh * 0.1, bw * 1.02, bh * 1.04, 0, Math.PI * 1.04, Math.PI * 1.96); ctx.stroke();
+    const boombox = (x, y, angle = 0) => {
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(angle);
+      line(poly([-7, -7], [-7, -11], [7, -11], [7, -7]), 1.6, accent);
+      solid(box(-12, -7, 24, 14, 3), accent);
       for (const side of [-1, 1]) {
-        ctx.fillStyle = 'rgb(236,238,248)';
-        ctx.beginPath(); ctx.roundRect(cx + side * bw * 0.98 - r * 0.12, cy - bh * 0.3, r * 0.24, r * 0.5, r * 0.11); ctx.fill();
-        ctx.fillStyle = rgb(curS);
-        ctx.beginPath(); ctx.roundRect(cx + side * bw * 1.04 - r * 0.045, cy - bh * 0.2, r * 0.09, r * 0.3, r * 0.045); ctx.fill();
+        solid(dot(side * 6.2, 0.5, 4 * (1 + bass * 0.18)), [28, 29, 38]);
+        ctx.fillStyle = rgb(ink); ctx.beginPath(); ctx.arc(side * 6.2, 0.5, 1.4 * (1 + bass * 0.5), 0, TAU); ctx.fill();
       }
-    } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for (let i = 0; i < 3; i++) {
-        const p = frac(t * 0.12 + i / 3);
-        ctx.globalAlpha = Math.sin(p * Math.PI) * 0.8;
-        ctx.font = `700 ${r * (0.16 + p * 0.2)}px sans-serif`;
-        ctx.fillText('z', cx + bw * (0.7 + p * 0.5), cy - bh * (0.6 + p * 0.9));
-      }
-      ctx.globalAlpha = 1;
+      ctx.restore();
+    };
+    const onShoulder = who === 'speaker' && (pose === 'stand' || pose === 'lean');
+    if (who === 'speaker' && !onShoulder) {
+      if (pose === 'sleep') boombox(62, p.floor - 5);
+      else boombox(pose === 'kick' ? 77 : 82, (pose === 'kick' ? p.ledge : p.floor) - 6);
     }
+
+    // legs, spine, arms
+    for (const [knee, foot] of p.legs) line(poly(p.hip, knee, foot));
+    const spine = new Path2D();
+    spine.moveTo(...p.hip); spine.quadraticCurveTo((p.hip[0] + neck[0]) / 2 - (pose === 'sit' ? 1.5 : 0), (p.hip[1] + neck[1]) / 2, ...neck);
+    line(spine);
+    const shoulder = [neck[0] + (p.hip[0] - neck[0]) * 0.14, neck[1] + (p.hip[1] - neck[1]) * 0.14];
+    const arms = p.arms.map((a) => a.slice());
+    if (onShoulder) {
+      arms[0] = [[neck[0] - 15, neck[1] + 8], [neck[0] - 17, neck[1] - 1]];
+      boombox(neck[0] - 17, neck[1] - 7 - bop, -0.14);
+    }
+    for (const [elbow, hand] of arms) line(poly(shoulder, elbow, hand));
+
+    // what is in the hand
+    const hand = arms[1][1];
+    if (who === 'beanie' && pose !== 'sleep') { // a warm mug
+      solid(box(hand[0] - 3.5, hand[1] - 6, 7.5, 8, 1.6), accent);
+      line((() => { const q = new Path2D(); q.arc(hand[0] + 4.6, hand[1] - 2.4, 2.2, -1.4, 1.4); return q; })(), 1.2, accent);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.8;
+      for (let i = 0; i < 2; i++) {
+        const y = hand[1] - 8, x = hand[0] - 1.5 + i * 3.4, w = Math.sin(t * 2.4 + i * 2) * 2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + w, y - 2.5, x - w, y - 5, x, y - 7.5); ctx.stroke();
+      }
+    }
+    if (who === 'earbuds') { // wires down to a phone
+      const chin = [neck[0], neck[1] + 5];
+      const wire = new Path2D();
+      for (const side of [-1, 1]) {
+        wire.moveTo(head[0] + Math.cos(tilt) * side * 10, head[1] + Math.sin(tilt) * side * 10);
+        wire.quadraticCurveTo(head[0] + side * 9, chin[1] - 2, ...chin);
+      }
+      wire.quadraticCurveTo(chin[0] + 3, hand[1] + 6, ...hand);
+      line(wire, 0.9, accent);
+      if (pose !== 'sleep') solid(box(hand[0] - 2.8, hand[1] - 5, 5.6, 10, 1.4), accent);
+    }
+
+    // head and whatever is on it (no faces, just gear)
+    ctx.save();
+    ctx.translate(...head); ctx.rotate(tilt);
+    const R = 10;
+    ctx.fillStyle = 'rgba(0,0,0,0)';
+    line(dot(0, 0, R));
+    const band = () => { const q = new Path2D(); q.arc(0, 0, R + 2.6, Math.PI * 1.05, Math.PI * 1.95); return q; };
+    const cups = (w, h) => { for (const side of [-1, 1]) solid(box(side * (R + 1.2) - w / 2, -h / 2, w, h, w / 2.2), accent); };
+    const dome = (r, drop) => { const q = new Path2D(); q.arc(0, drop, r, Math.PI, TAU); q.closePath(); return q; };
+    if (who === 'headphones' || who === 'speaker') {
+      if (who === 'headphones') { line(band(), 2.2, accent); cups(6, 11); }
+      else { // backwards cap for the speaker carrier
+        solid(dome(R + 1.4, -2.5), accent);
+        solid(box(-R - 7, -4.5, 9, 3, 1.5), accent);
+      }
+    } else if (who === 'cat') {
+      for (const side of [-1, 1]) solid(poly([side * 11.5, -8], [side * 9, -20], [side * 2.5, -12.5], [side * 11.5, -8]), accent);
+      line(band(), 2.2, accent); cups(6, 11);
+    } else if (who === 'earbuds') {
+      for (const side of [-1, 1]) solid(dot(side * R, 0.5, 2.3), accent);
+    } else if (who === 'beanie') {
+      solid(dome(R + 1.8, -3), accent);
+      solid(box(-R - 2.4, -5.4, (R + 2.4) * 2, 4.6, 2), mixRgb(accent, WHITE, 0.35));
+      solid(dot(0, -R - 7, 3.2), mixRgb(accent, WHITE, 0.35));
+    } else if (who === 'cap') {
+      solid(dome(R + 1.2, -3), accent);
+      solid(box(2, -5, R + 9, 3.2, 1.6), accent);
+      solid(dot(0, -R - 4.4, 1.5), accent);
+    } else if (who === 'bucket') {
+      solid(poly([-R + 0.5, -14], [R - 0.5, -14], [R + 1.5, -6], [-R - 1.5, -6], [-R + 0.5, -14]), accent);
+      solid(poly([-R - 1.5, -6.6], [R + 1.5, -6.6], [R + 7, -1.8], [-R - 7, -1.8], [-R - 1.5, -6.6]), accent);
+    }
+    ctx.restore();
+
+    // notes while the music plays, z's when it stops
+    ctx.textAlign = 'center';
+    ctx.font = '700 8px sans-serif';
+    for (let i = 0; i < 3; i++) {
+      const q = frac(t * (active ? 0.24 : 0.2) + i / 3);
+      ctx.globalAlpha = Math.sin(q * Math.PI) * (active ? 0.35 + level * 0.6 : 0.75);
+      const x = head[0] + (i % 2 ? -1 : 1) * (15 + q * 8) + (active ? Math.sin(q * 7) * 2 : q * 8);
+      const y = head[1] - 4 - q * 18;
+      ctx.lineWidth = 1.6; ctx.strokeStyle = edge; ctx.fillStyle = rgb(ink);
+      const glyph = active ? (i % 2 ? '\u266b' : '\u266a') : 'z';
+      ctx.strokeText(glyph, x, y); ctx.fillText(glyph, x, y);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // ---------- particle core: a sphere of points pushed outwards by the spectrum ----------
@@ -778,7 +837,7 @@
     ctx.restore();
   }
 
-  const COMPANION_PAINTERS = { pet: drawBlobPet, orb: drawCore, waveform: drawSpectrum, cassette: drawCassette };
+  const COMPANION_PAINTERS = { pet: drawStickFigure, orb: drawCore, waveform: drawSpectrum, cassette: drawCassette };
   // canvas: the square canvas inside the record player; stage: the full-screen canvas used by the lasers
   function updateCompanion(canvas, stage, st) {
     const { S } = st;

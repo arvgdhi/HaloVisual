@@ -96,12 +96,13 @@
     const t = now / 1000;
     listen(t, dt);
 
-    size(artCanvas, 1);
+    size(artCanvas, Math.min(window.devicePixelRatio || 1, 2)); // draw at the screen's real pixels
     const sig = [artKey, S.playerStyle, artCanvas.width, artCanvas.height, media.title, media.artist].join('|');
     if (img && sig !== drawSig && artCanvas.width > 1) {
       drawSig = sig;
       draw = window.HaloCovers.create(S.playerStyle, img, artCanvas.width, artCanvas.height, media);
     }
+    actx.imageSmoothingQuality = 'high';
     actx.fillStyle = '#05060a';
     actx.fillRect(0, 0, artCanvas.width, artCanvas.height);
     if (img && draw && !media.none) draw(actx, t, level, bass);
@@ -255,16 +256,68 @@
       $('playIcon').setAttribute('d', media.playing ? 'M6.500 5h4v14h-4zM13.500 5h4v14h-4z' : 'M7 4.500v15l12.500-7.500z');
     }
     if ('art' in d) {
-      const b64 = typeof d.art === 'string' && /^[A-Za-z0-9+/=]+$/.test(d.art) ? d.art : null;
+      const b64 = clean(d.art);
       if (!b64) { useFallbackArt(); }
       else if (b64 !== artKey) {
-        const next = new Image();
-        next.onload = () => { img = next; artKey = b64; albumColors = pickColors(next); if ($('covers').classList.contains('open')) paintThumbs(); };
-        next.src = `data:image/jpeg;base64,${b64}`;
+        loadImage(b64).then((next) => {
+          small = next;
+          // a sharp copy may already be here for this song
+          if (sharp && sameCover(sharp.img, next)) useArt(sharp.img, sharp.key);
+          else useArt(next, b64);
+        }).catch(() => {});
+      }
+    }
+    if ('hiArt' in d) {
+      const b64 = clean(d.hiArt);
+      sharp = null;
+      if (b64) {
+        loadImage(b64).then((next) => {
+          sharp = { img: next, key: b64 };
+          if (!small || sameCover(next, small)) useArt(next, b64);
+        }).catch(() => {});
       }
     }
     if (S) reflect();
   }
+  // ---------- artwork ----------
+  // Windows hands over a small thumbnail; a large copy of the same cover replaces it when one is found
+  let small = null, sharp = null;
+  const clean = (v) => (typeof v === 'string' && /^[A-Za-z0-9+/=]+$/.test(v) ? v : null);
+  function loadImage(b64) {
+    return new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = `data:image/jpeg;base64,${b64}`;
+    });
+  }
+  function squared(im) {
+    const side = Math.min(im.width, im.height);
+    const c = document.createElement('canvas');
+    c.width = c.height = side;
+    c.getContext('2d').drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, side, side);
+    return c;
+  }
+  function sameCover(a, b) {
+    if (a.width <= b.width) return false; // nothing to gain
+    const [x, y] = [a, b].map((im) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 12;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(squared(im), 0, 0, 12, 12);
+      return g.getImageData(0, 0, 12, 12).data;
+    });
+    let diff = 0;
+    for (let i = 0; i < x.length; i += 4) diff += Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]);
+    return diff / (144 * 3) < 34;
+  }
+  function useArt(im, key) {
+    img = squared(im);
+    artKey = key;
+    albumColors = pickColors(img);
+    if ($('covers').classList.contains('open')) paintThumbs();
+  }
+
   // a plain two-colour cover until the real one arrives
   function useFallbackArt() {
     if (!S) return;
